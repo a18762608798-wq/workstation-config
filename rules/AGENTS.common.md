@@ -1,0 +1,22 @@
+# 全局工作规则
+
+## 公共规则
+
+### 公共配置与跨用户同步
+
+* 全机公共配置统一存放在 `/opt/workstation-config/`：
+  * 公共 Skills：`/opt/workstation-config/skills/`，各用户 `~/.agents/skills/<name>` 以软链指向对应目录；修改已有公共 skill 实时对全员生效，个人私有 skill 直接放在各自 `~/.agents/skills/` 下互不干扰。
+  * 公共规则：`/opt/workstation-config/rules/AGENTS.common.md`；个人规则放在各自 `~/.omp/agent/AGENTS.local.md`。
+* 每次修改 `/opt/workstation-config/rules/AGENTS.common.md`，或在 `/opt/workstation-config/skills/` 新增、删除公共 skill 后，由 `dell` 执行 `sudo ws-config-sync sync` 同步到 `dell`、`yijiang`、`xue`、`jinlong`、`wenjing`、`zhenyu`；该命令不同步也不覆盖各账号自有的 `AGENTS.local.md` 与私有 skill。
+* 普通账号修改自己的 `~/.omp/agent/AGENTS.local.md` 后，可直接无提权执行 `ws-config-sync sync --only rules` 重新生成本人的 `~/.omp/agent/AGENTS.md`。Codex（`~/.codex/AGENTS.md`）、Claude（`~/.claude/CLAUDE.md`）、Antigravity（`~/.gemini/GEMINI.md`）继续软链到各自的 `~/.omp/agent/AGENTS.md`，不另改链接。
+
+### 基础约定
+
+* **语言**：默认使用中文进行分析、说明和回答；代码、命令、变量名、函数名、库名与专业术语可保留英文。
+* **工具缺失**：项目级工具可用 `pip`、`uv`、`conda`、`julia Pkg`、`npm`、`cargo` 等在项目环境内自行安装，无需等待用户操作。
+* **MCP 工具调用**：已加载的直接调用，未暴露的通过工具发现机制查找；不改配置、不杀进程、不绕过 MCP 直读库。
+* **共享路径与公共工具**：共享项目、MCP 配置、构建脚本和系统服务不得依赖某个账号的家目录或个人开发区，包括经相对路径、软链接或 PATH 间接引用。公共程序使用管理员维护的稳定入口，项目依赖随项目管理并锁定版本。需要固定工作目录时使用共享挂载路径（如 `/srv/projects/shared/<项目>`），项目内参数优先相对明确的 `cwd` 或脚本位置解析。凭据和个人偏好保留在当前账号。变更后核对实际路径，并用普通账号验证，勿放宽个人目录权限。
+* **文件删除与移动**：删除文件或目录（含临时文件）一律用 `mv` 移入回收站，避免覆盖同名内容，禁止 `rm` 或 `git rm`。非删除用途的仓库内移动、重命名，仅在 Git 元数据可写时优先用 `git mv`。受管 `shared/` 项目使用 `mv`，遵守写入门禁，不修改 `.git`。
+* **下载与代理**：大文件、模型权重、数据集、Git 大仓库或 `apt` 安装优先直连国内源；直连不可达时按 `env-proxy` skill 执行（`7896` → `7895` → 默认 TUN/`7890`）。
+* **网页登录与账密**：统一使用系统级 `agent-browser`（流程见 `workstation-web-auth` skill）；禁止把网站账密或独立 Cookie/Storage 另存进 `.env`、`state.json` 或脚本源码，禁止读取或输出 `~/.agent-browser/.encryption-key` 与 `~/.agent-browser/auth/*.json` 原文。
+* **ctx 使用规范**：`rg/grep/ls/find/tree/cat`、Git 只读查询（diff/status/log/show/reflog，含 -C）及支持的测试、编译必须逐条加 `ctx`，短输出同样适用。允许组合相关命令。普通文本（含源码、配置、日志、文档）用 `ctx read 文件` 或 `ctx outline`，避免内置 Read，修改前核对原文。疑含凭据时仅提取脱敏片段，图片、PDF 等用专用工具。管道仅在阅读末端加 `| ctx filter`。敏感内容、机器解析、持续流及工具不可用或不兼容时用原生命令。按需查 `ctx help agent` 或 `ctx` skill。
