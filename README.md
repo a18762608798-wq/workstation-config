@@ -6,10 +6,20 @@
 
 ```text
 /opt/workstation-config/
-├── skills/          # 公共 Skills 单一真相源（各用户 ~/.agents/skills/<name> 软链指向此处）
+├── skills/               # 公共 Skills 单一真相源（各用户 ~/.agents/skills/<name> 软链指向此处）
 ├── rules/
 │   └── AGENTS.common.md  # 全机公共规则单一真相源
-├── docs/dev/        # 变更与维护文档
+├── overlays/             # 各软件公共配置清单（仅含公共字段，不含任何密钥）
+│   ├── t3-settings.json
+│   ├── codex-config.json
+│   ├── claude-settings.json
+│   ├── omp-config.json
+│   ├── omp-models.json
+│   ├── omp-mcp.json
+│   ├── gemini-config.json
+│   ├── gemini-mcp.json
+│   └── agy-cli-settings.json
+├── docs/dev/             # 变更与维护文档
 └── README.md
 ```
 
@@ -22,6 +32,9 @@
 | 添加**个人私有** skill | 直接放进自己的 `~/.agents/skills/<my-skill>/`，不会被公共同步覆盖 |
 | 修改**公共规则** | 编辑 `/opt/workstation-config/rules/AGENTS.common.md`，执行 `sudo ws-config-sync sync --only rules` |
 | 修改**个人规则** | 编辑自己的 `~/.omp/agent/AGENTS.local.md`，**无需 sudo**，执行 `ws-config-sync sync --only rules` |
-| 仅检查状态或预览变更 | `sudo ws-config-sync status` / `sudo ws-config-sync sync --dry-run` |
+| 统一修改**模型 / MCP / 插件 / 基线设置** | 编辑 `/opt/workstation-config/overlays/<name>.json`，先 `sudo ws-config-sync sync --only configs --dry-run` 预览，确认后去掉 `--dry-run` 执行（可加 `--config <name>` 只同步单个软件） |
+| 仅检查全机同步状态 | `sudo ws-config-sync status`（普通用户运行 `ws-config-sync status` 仅检查自身） |
 
-详细部署、权限边界与回滚步骤见 [workstation-config-separation-20261217.md](docs/dev/workstation-config-separation-20261217.md)。
+详细部署、权限边界与回滚步骤见：
+* [阶段一：Skills 与 AGENTS.md 分离](docs/dev/workstation-config-separation-20261217.md)
+* [阶段二：多软件配置按字段合并（overlays）](docs/dev/workstation-config-overlays-20261217.md)

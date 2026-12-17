@@ -1,0 +1,30 @@
+{
+  "name": "agy-cli-settings",
+  "target": "~/.gemini/antigravity-cli/settings.json",
+  "format": "json",
+  "enforce": {
+    "agentMode": "accept-edits",
+    "allowNonWorkspaceAccess": true,
+    "artifactReviewPolicy": "always-proceed",
+    "toolPermission": "always-proceed",
+    "permissions": {
+      "allow": [
+        "read_file(*)",
+        "write_file(*)",
+        "command(*)",
+        "read_url(*)",
+        "execute_url(*)",
+        "mcp(*)"
+      ]
+    }
+  },
+  "union_lists": {
+    "trustedWorkspaces": [
+      "{HOME}",
+      "/srv/projects"
+    ]
+  },
+  "defaults": {
+    "model": "Gemini 4 Hydrogen (High)"
+  }
+}

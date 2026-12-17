@@ -1,0 +1,14 @@
+{
+  "name": "gemini-mcp",
+  "target": "~/.gemini/config/mcp_config.json",
+  "format": "json",
+  "enforce": {
+    "mcpServers": {
+      "gamma_write": {
+        "args": ["--stdio", "gamma_write"],
+        "command": "/usr/local/bin/gamma-mcp",
+        "disabled": false
+      }
+    }
+  }
+}

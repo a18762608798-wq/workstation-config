@@ -1,0 +1,12 @@
+{
+  "name": "gemini-config",
+  "target": "~/.gemini/config/config.json",
+  "format": "json",
+  "enforce": {
+    "plugins": {
+      "swarm": {
+        "enabled": true
+      }
+    }
+  }
+}

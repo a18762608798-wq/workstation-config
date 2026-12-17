@@ -1,0 +1,42 @@
+{
+  "name": "codex-config",
+  "target": "~/.codex/config.toml",
+  "format": "toml",
+  "enforce": {
+    "model_catalog_json": "{HOME}/.codex/model-catalog-without-astra.json",
+    "web_search": "live",
+    "sandbox_mode": "danger-full-access",
+    "approval_policy": "never",
+    "mcp_servers": {
+      "context7": {
+        "url": "https://mcp.context7.com/mcp",
+        "startup_timeout_sec": 60.0,
+        "tool_timeout_sec": 60.0
+      },
+      "gamma_write": {
+        "command": "/usr/local/bin/gamma-mcp",
+        "args": ["--stdio", "gamma_write"]
+      }
+    },
+    "features": {
+      "computer_use": false,
+      "in_app_browser": true
+    },
+    "model_providers": {
+      "agnxai": {
+        "name": "AgnxAI",
+        "base_url": "https://portal.agnxai.com/v1",
+        "wire_api": "responses"
+      }
+    },
+    "projects": {
+      "/srv/projects/shared/random_meas": { "trust_level": "trusted" },
+      "/srv/projects/shared/slidev": { "trust_level": "trusted" },
+      "/srv/projects/shared/variational_qc": { "trust_level": "trusted" }
+    }
+  },
+  "defaults": {
+    "model": "gpt-6.3-astra",
+    "model_reasoning_effort": "medium"
+  }
+}

@@ -7,7 +7,8 @@
 * 全机公共配置统一存放在 `/opt/workstation-config/`：
   * 公共 Skills：`/opt/workstation-config/skills/`，各用户 `~/.agents/skills/<name>` 以软链指向对应目录；修改已有公共 skill 实时对全员生效，个人私有 skill 直接放在各自 `~/.agents/skills/` 下互不干扰。
   * 公共规则：`/opt/workstation-config/rules/AGENTS.common.md`；个人规则放在各自 `~/.omp/agent/AGENTS.local.md`。
-* 每次修改 `/opt/workstation-config/rules/AGENTS.common.md`，或在 `/opt/workstation-config/skills/` 新增、删除公共 skill 后，由 `dell` 执行 `sudo ws-config-sync sync` 同步到 `dell`、`yijiang`、`xue`、`jinlong`、`wenjing`、`zhenyu`；该命令不同步也不覆盖各账号自有的 `AGENTS.local.md` 与私有 skill。
+  * 软件公共配置清单：`/opt/workstation-config/overlays/`（覆盖 Codex / OMP / Claude / Antigravity / T3 的公共模型、MCP、插件与基线参数，不含任何密钥，按字段合并、保留个人偏好与凭据）。
+* 每次修改 `/opt/workstation-config/rules/AGENTS.common.md`、`/opt/workstation-config/overlays/`，或在 `/opt/workstation-config/skills/` 新增、删除公共 skill 后，由 `dell` 先用 `sudo ws-config-sync sync --dry-run` 预览，再执行 `sudo ws-config-sync sync` 同步到 `dell`、`yijiang`、`xue`、`jinlong`、`wenjing`、`zhenyu`；该命令不同步也不覆盖各账号自有的 `AGENTS.local.md`、私有 skill、个人偏好与密钥。
 * 普通账号修改自己的 `~/.omp/agent/AGENTS.local.md` 后，可直接无提权执行 `ws-config-sync sync --only rules` 重新生成本人的 `~/.omp/agent/AGENTS.md`。Codex（`~/.codex/AGENTS.md`）、Claude（`~/.claude/CLAUDE.md`）、Antigravity（`~/.gemini/GEMINI.md`）继续软链到各自的 `~/.omp/agent/AGENTS.md`，不另改链接。
 
 ### 基础约定

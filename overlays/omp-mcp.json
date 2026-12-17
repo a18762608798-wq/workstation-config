@@ -1,0 +1,14 @@
+{
+  "name": "omp-mcp",
+  "target": "~/.omp/agent/mcp.json",
+  "format": "json",
+  "enforce": {
+    "mcpServers": {
+      "gamma_write": {
+        "type": "stdio",
+        "command": "/usr/local/bin/gamma-mcp",
+        "args": ["--stdio", "gamma_write"]
+      }
+    }
+  }
+}
