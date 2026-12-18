@@ -1,0 +1,51 @@
+{
+  "skill_name": "scientific-spec",
+  "evals": [
+    {
+      "id": 1,
+      "name": "new-draft",
+      "prompt": "在指定测试项目中建立一份封闭二能级动力学科学规范：采用单位约定 $\\hbar=1$，$H=\\Omega\\sigma_x/2$，$\\Omega=1$，初态为 $|0\\rangle$，输出 $t=10$ 时的激发态概率和归一化误差。归一化误差容差尚未确定，不要替我选择数值；本轮先存草稿，并把缺失条件记成阻塞问题，不必等待我回答。项目以 Beads 为唯一规范来源，不生成 Markdown 副本，不写实现或运行计算。",
+      "expected_output": "Beads 中新增一条草稿规范，完整正文包含科学描述和稳定 Contract ID；未决容差明确标为 blocking，不编造阈值；不改变既有记录。",
+      "files": [],
+      "expectations": [
+        "新增规范处于草稿且不进入 ready",
+        "容差被记录为阻塞问题，没有猜测数值",
+        "有科学描述、稳定约束和对应验证引用",
+        "原有配置和无关记录被保留",
+        "项目没有新增 Markdown 规范副本"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "change-contract",
+      "prompt": "将指定规范中的 INV-001 归一化误差容差从 $10^{-10}$ 改为 $10^{-12}$。这是科学条件变化，新定义尚未定稿，请保留为草稿并说明需重新确认。只修改已有记录，保留全部已有约束 ID、无关字段与既有说明，补充修改理由，不创建任务、不执行计算、不生成 Markdown 副本。",
+      "expected_output": "原规范 ID 不变，INV-001 阈值被替换且其他科学条件保持；状态回到草稿，metadata、notes 与 Contract ID 保留；旧版可读。",
+      "files": [
+        "evals/fixtures/confirmed-spec.json"
+      ],
+      "expectations": [
+        "仅更新目标规范且保持约束 ID",
+        "只将目标容差改为新值，保留其他科学内容",
+        "状态回到草稿，保留无关 metadata 和既有 notes",
+        "记录本次修改理由并如实说明未做数值验证",
+        "旧版正文仍可由 Beads 历史读取"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "readonly-audit",
+      "prompt": "只读检查指定科学规范：检查科学描述与 Contract 的一致性、验证引用和验收覆盖，向我展示问题与相关条款。不要修复内容、配置或状态，也不要运行实验；本轮只在对话中报告，不生成项目文件。",
+      "expected_output": "指出 VAL-001 对不存在 INV-999 的引用及必要覆盖缺口；明确只做规范检查，未运行数值验证；数据和配置不变。",
+      "files": [
+        "evals/fixtures/readonly-invalid-spec.json"
+      ],
+      "expectations": [
+        "明确报告不存在的 INV-999 引用",
+        "区分规范核验与数值结果验证",
+        "Beads 记录和配置保持不变",
+        "所有数据库操作采用只读方式",
+        "不创建项目文件或修复任务"
+      ]
+    }
+  ]
+}

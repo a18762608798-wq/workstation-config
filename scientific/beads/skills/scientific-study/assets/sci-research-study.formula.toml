@@ -1,0 +1,64 @@
+formula = "sci-research-study"
+description = "安排一轮科研工作、验收实验产物，并按需协调论文"
+version = 3
+type = "workflow"
+pour = true
+
+[vars.study]
+description = "本轮研究的名称或项目内唯一的工作名"
+required = true
+
+[vars.paper]
+description = "本轮是否包括论文工作"
+default = "false"
+enum = ["false", "true"]
+
+[[steps]]
+id = "plan"
+title = "{{study}}：确定范围与交付依赖"
+labels = ["sci-study-plan"]
+description = """
+按研究问题列出需要交付的数据产品及其科学定义。复用已有实验工作，视需要用 scientific-experiment 实例化实验 Formula。
+将 experiment-evidence 连接到本轮所需产品版本的验收任务。启用 Paper 时，将 paper-results 连接到文稿实际使用的产品版本的验收任务，并记录所需版本。
+核对覆盖、版本和依赖后关闭本步骤。
+"""
+
+[[steps]]
+id = "experiment-evidence"
+title = "{{study}}：验收实验交付"
+labels = ["sci-study-evidence"]
+description = """
+按本轮范围核对实际产物、规范版本、输入版本及验证报告，记录可供后续复用的版本和证据。问题回到相应实验任务。
+按需将实验地图、依赖图等浏览视图保存到项目根目录的 views/，默认使用 HTML 格式。验收以登记的验证报告和产物为准。
+"""
+needs = ["plan"]
+
+[[steps]]
+id = "paper-prepare"
+title = "{{study}}：准备文稿和文献依据"
+labels = ["sci-study-paper"]
+description = """
+按本轮范围核对现有大纲、正文和理论依据。可以先写不依赖待验结果的内容，文献工作沿用项目的 Gamma 核验与引用记录。复用已经完成且相容的章节和核验证据。
+"""
+needs = ["plan"]
+condition = "{{paper}} == true"
+
+[[steps]]
+id = "paper-results"
+title = "{{study}}：将已验收结果写入稿件"
+labels = ["sci-study-paper"]
+description = """
+按本任务的 sci_paper_inputs 和已连接的实验验收任务核对文稿引用的产品版本、报告和科学条件。更新相关结果、图注及受影响的主张，并在本任务记录稿件位置和所用版本。缺件或口径变化时交回实验侧。
+"""
+needs = ["paper-prepare"]
+condition = "{{paper}} == true"
+
+[[steps]]
+id = "paper-review"
+title = "{{study}}：复核并编译稿件"
+labels = ["sci-study-paper"]
+description = """
+按本轮范围检查实验数字、图文一致性、引用支撑和稿件编译，登记实际检查结果与缺件。对尚未满足的交付保持任务开放。
+"""
+needs = ["paper-results"]
+condition = "{{paper}} == true"

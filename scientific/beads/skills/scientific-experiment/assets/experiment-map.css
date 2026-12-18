@@ -1,0 +1,70 @@
+/* Standalone experiment maps. Apply bm-page to html and inline this sheet. */
+html.bm-page {
+  color-scheme: light;
+  --bm-bg: #ffffff;
+  --bm-text: #182235;
+  --bm-muted: #526077;
+  --bm-line: #cbd3df;
+  --bm-selected: #e7efff;
+  --bm-ring: #235bc4;
+  --bm-input: #2365ca;
+  --bm-good: #087956;
+  --bm-warn: #935a00;
+  --bm-block: #ae2e40;
+}
+@media (prefers-color-scheme: dark) {
+  html.bm-page {
+    color-scheme: dark;
+    --bm-bg: #111827;
+    --bm-text: #edf3fd;
+    --bm-muted: #a4b1c6;
+    --bm-line: #354158;
+    --bm-selected: #253551;
+    --bm-ring: #98b7ff;
+    --bm-input: #75a7ff;
+    --bm-good: #38c79f;
+    --bm-warn: #f6c168;
+    --bm-block: #ff909a;
+  }
+}
+html.bm-page, .bm-page body {
+  color: var(--bm-text);
+  background-color: var(--bm-bg);
+}
+.bm-page .bm-cell {
+  color: var(--bm-text);
+  background-color: transparent;
+  border: 1px solid var(--bm-line);
+  cursor: pointer;
+}
+.bm-page .bm-cell[aria-pressed="true"] {
+  background-color: var(--bm-selected);
+  border-color: var(--bm-ring);
+  box-shadow: inset 0 0 0 1px var(--bm-ring);
+}
+.bm-page .bm-cell.bm-input { border-color: var(--bm-input); }
+.bm-page .bm-cell:focus-visible, .bm-page a:focus-visible {
+  outline: 2px solid var(--bm-ring);
+  outline-offset: 2px;
+}
+.bm-page a { color: var(--bm-input); }
+.bm-marker {
+  display: inline-block;
+  width: .68em;
+  height: .68em;
+  box-sizing: border-box;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  vertical-align: .03em;
+}
+.bm-marker[data-state="registered"] { color: var(--bm-good); background: currentColor; }
+.bm-marker[data-state="partial"] {
+  color: var(--bm-warn);
+  background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+}
+.bm-marker[data-state="open"] { color: var(--bm-warn); }
+.bm-marker[data-state="blocked"] {
+  color: var(--bm-block);
+  border-radius: 1px;
+  transform: rotate(45deg);
+}

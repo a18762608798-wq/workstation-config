@@ -1,0 +1,15 @@
+{
+  "id": "sci-seed",
+  "title": "封闭二能级末态规范",
+  "description": "# Scientific Description\n\n## Objective\n定义封闭二能级系统末态的计算与归一化要求。\n\n## Computation Definition\n模型见 BND-001，输入与初态见 PRE-001，输出见 POST-001。\n\n## Outputs\n返回末态激发概率与归一化误差，定义见 POST-001 和 INV-001。\n\n# Specification Contract\n\n## Boundary\n- BND-001: 只考虑封闭二能级系统；采用单位约定 $\\hbar=1$，哈密顿量为 $H=\\Omega\\sigma_x/2$。\n\n## Preconditions\n- PRE-001: 输入为 $\\Omega=1$，初态为 $|0\\rangle$。\n\n## Postconditions\n- POST-001: 返回 $t=10$ 时刻的激发态概率 $P_1=|\\langle1|\\psi\\rangle|^2$。\n\n## Invariants\n- INV-001: 输出态满足 $|\\langle\\psi|\\psi\\rangle-1|<10^{-10}$。\n\n## Validation\n- VAL-001 verifies PRE-001, POST-001, INV-001: 检查输入、末态输出及归一化误差，保留参数与误差检查记录。\n",
+  "issue_type": "spec",
+  "status": "spec_confirmed",
+  "metadata": {
+    "scientific_spec_schema": 1,
+    "owner_note": "保留此键",
+    "external_tool": {
+      "enabled": true
+    }
+  },
+  "notes": "既有说明，更新时保留。"
+}

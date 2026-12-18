@@ -1,0 +1,74 @@
+# 科研技能
+
+这里统一维护 14 个技能。项目可以单独选用计算和论文技能，也可以通过 Beads 协调研究、实验交付和稿件取证。各组的 `skills/` 保存开发源，项目用到的技能放在本项目的 `.agents/skills/` 下。
+
+## Beads 工作流
+
+[工作流入口](beads/README.md) · [概念速查](beads/concepts.md) · [概念详解](beads/docs/concepts.md) · [验证记录](beads/VALIDATION.md)
+
+| 技能 | 用途 |
+| --- | --- |
+| [scientific-study](beads/skills/scientific-study/SKILL.md) | 起草大纲，统筹一轮研究及可选的论文工作 |
+| [scientific-spec](beads/skills/scientific-spec/SKILL.md) | 维护科学定义、约束和规范版本 |
+| [scientific-experiment](beads/skills/scientific-experiment/SKILL.md) | 管理产品、实验依赖、验收和返工 |
+
+## 计算与绘图
+
+| 技能 | 用途 |
+| --- | --- |
+| [scientific-project-environment](computing/skills/scientific-project-environment/SKILL.md) | 管理项目的 Julia 和 Python 环境 |
+| [scientific-research-computing](computing/skills/scientific-research-computing/SKILL.md) | 设计、实现和复查 Julia 数值实验 |
+| [scientific-package-development](computing/skills/scientific-package-development/SKILL.md) | 开发可复用的 Julia 包和公共接口 |
+| [scientific-figure-style](computing/skills/scientific-figure-style/SKILL.md) | 管理 Matplotlib 图形与导出。分类数据默认用 Sugawa，保留 Okabe-Ito 选项和项目已有映射 |
+
+## 论文
+
+| 技能 | 用途 |
+| --- | --- |
+| [paper-assembly](paper/skills/paper-assembly/SKILL.md) | 协调整篇论文与实验证据 |
+| [paper-writing-section](paper/skills/paper-writing-section/SKILL.md) | 撰写章节，维护[共同写作规则](paper/skills/paper-writing-section/references/writing-policy.md) |
+| [paper-gamma-hunter](paper/skills/paper-gamma-hunter/SKILL.md) | 通过 Gamma 核验文献并绑定引用 |
+| [paper-figure-layout](paper/skills/paper-figure-layout/SKILL.md) | 安排 LaTeX 图表位置和组合布局 |
+| [paper-latex-formatting](paper/skills/paper-latex-formatting/SKILL.md) | 管理模板、排版和编译前检查 |
+| [paper-revision](paper/skills/paper-revision/SKILL.md) | 根据反馈修订稿件 |
+| [paper-self-review](paper/skills/paper-self-review/SKILL.md) | 自审论文和核查证据 |
+
+## 在项目中使用
+
+在项目根目录执行以下示例。按需把 `group` 设为 `beads`、`computing` 或 `paper`，并选取该组中的技能。保留完整的技能目录和原有名称，各组在项目中共用同一层目录，便于技能之间互相引用。
+
+```bash
+source_root="/opt/workstation-config/scientific"
+group=computing
+skill=scientific-figure-style
+source_dir="$source_root/$group/skills/$skill"
+target=".agents/skills/$skill"
+if [[ -e "$target" || -L "$target" ]]; then
+    diff -ru --exclude=__pycache__ "$source_dir" "$target"
+else
+    mkdir -p .agents/skills
+    cp -a -- "$source_dir" "$target"
+fi
+```
+
+已有同名技能时示例只显示差异。更新时保留项目定制，按需合并改动。Beads 项目可按[工作流说明](beads/README.md#在项目中使用)选择配套技能。
+
+论文技能共享写作规则、引用检查脚本和排版参考。整篇写作时建议一起复制七个 `paper-*` 目录。涉及文献时再按项目需要使用 Gamma MCP 和已有的文献检索技能。
+
+### 字体
+
+从开发源运行 [install-fonts.sh](install-fonts.sh)。将下列命令的 `.` 替换为项目根目录即可在其他位置调用。
+
+```bash
+bash /opt/workstation-config/scientific/install-fonts.sh . plot
+```
+
+- `plot` 安装 Times New Roman 四种字形及[原授权说明](computing/assets/fonts/times-new-roman/README.md)。
+- `paper` 安装 Noto Serif CJK SC 常规体、粗体和 [LICENSE](paper/assets/fonts/noto-serif-cjk/LICENSE)。
+- `all` 一次检查并安装两组。内容相同的文件会跳过，发现冲突时在复制前停止。
+
+保留各自的授权说明。编译已嵌入字体的 PDF 插图无需另装绘图字体。
+
+## 维护范围
+
+计算与论文技能分别从旧版科研计算技能包 0.3.0 和论文技能包 0.4.3 提取，字体授权说明保留原包名。后续统一在本目录维护技能源（旧 SDD 历史归档不随公共源分发）。项目自己的数据库、数据、图件、绘图脚本和验收记录仍由项目管理。

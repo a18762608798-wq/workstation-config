@@ -1,0 +1,23 @@
+{
+  "skill_name": "scientific-figure-style",
+  "evals": [
+    {
+      "id": 0,
+      "prompt": "对比两条失谐曲线的Rabi对比度，x为失谐(MHz)，y为对比度，统一figure风格并PDF矢量导出",
+      "expected_output": "默认 Sugawa 红蓝两色加不同线型，导出矢量 PDF 和 300 dpi PNG，报告实际配色和印刷可读性。",
+      "files": []
+    },
+    {
+      "id": 1,
+      "prompt": "把一个jet配色、细线小字的存量matplotlib图改成色盲友好的统一风格，保证灰度可读",
+      "expected_output": "连续量改用 viridis 或 cividis，分类曲线辅以线型或点形，核对灰度可辨性。",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "同一篇论文的前三张图沿用旧版 Okabe-Ito 五色，给第四张图加同类曲线，保留原有类别顺序。",
+      "expected_output": "显式选用 OKABE_ITO_SUBSET 或项目等价映射，核对图例和类别对应，保留原三张图。",
+      "files": []
+    }
+  ]
+}

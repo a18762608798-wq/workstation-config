@@ -1,0 +1,58 @@
+formula = "sci-qpu-comparison"
+description = "从模拟机与真机数据生产并验收对照数据产品"
+version = 3
+type = "workflow"
+pour = true
+
+[vars.work]
+required = true
+[vars.signature]
+required = true
+[vars.products]
+required = true
+[vars.spec]
+required = true
+[vars.simulation]
+required = true
+[vars.qubits]
+required = true
+
+[[steps]]
+id = "wire"
+title = "连接 {{work}} 的共享前置"
+labels = ["sci-qpu-wire"]
+description = """sci-work {{work}} {{signature}}
+sci-spec {{spec}}
+sci-outputs {{products}}
+核对 {{spec}} 和产品 {{products}}，通过 scientific-experiment 的 pour 命令完成连线。"""
+
+[[steps]]
+id = "simulate"
+title = "准备 {{products}} 的模拟机数据"
+labels = ["sci-qpu-simulate"]
+description = "从 {{simulation}} 读取 {{spec}} 指定的切片。使用对应版本的输入验收证据。"
+needs = ["wire"]
+
+[[steps]]
+id = "acquire"
+title = "准备 {{products}} 的测量数据与配套标定"
+labels = ["sci-qpu-acquire"]
+description = "按 {{spec}} 核对 {{simulation}} 的电路参数与 {{qubits}} 的比特映射。复用相容批次，或由已获授权的执行者准备新批次。保留规范要求共用的批次与标定。"
+needs = ["wire"]
+
+[[steps]]
+id = "assemble"
+title = "组装 {{products}}"
+labels = ["sci-qpu-assemble"]
+description = "按 {{spec}} 的观测量、窗口与归一化约定合并模拟机与测量数据，保留实际输入版本。"
+needs = ["simulate", "acquire"]
+
+[[steps]]
+id = "validate"
+title = "验收并发布 {{products}}"
+labels = ["sci-qpu-validate"]
+description = """
+根据 {{spec}} 执行验证并保存报告。使用 scientific-experiment 的 publish 命令登记输出版本与证据，随后关闭本任务。
+按需将实验地图、依赖图等浏览视图保存到项目根目录的 views/，默认使用 HTML 格式。验收以登记的验证报告和产物为准。
+"""
+needs = ["assemble"]
