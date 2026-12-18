@@ -18,6 +18,11 @@ OUT = ROOT / "exports"
 BUNDLE = OUT / "offline-web"
 CLI = ROOT / "node_modules/@slidev/cli/bin/slidev.mjs"
 GO_SRC = ROOT / "scripts/launcher.go"
+GO_PLATFORM_SRCS = {
+    "windows": ROOT / "scripts/launcher_windows.go",
+    "unix": ROOT / "scripts/launcher_unix.go",
+}
+GO_SRCS = [GO_SRC, *GO_PLATFORM_SRCS.values()]
 TARGETS = {"Windows.exe": ("windows", "amd64"), "Linux-x64": ("linux", "amd64"),
            "macOS-Intel": ("darwin", "amd64"), "macOS-AppleSilicon": ("darwin", "arm64")}
 TRASH = Path.home() / ".local/share/Trash/files"
@@ -70,7 +75,7 @@ def sources():
         dirs[:] = [d for d in dirs if d not in ignored]
         for name in names:
             path = Path(folder) / name
-            if path not in (GO_SRC, ROOT/"scripts/portable.py", ROOT/"scripts/export_public.sh") and name != "components.d.ts":
+            if path not in (*GO_SRCS, ROOT/"scripts/portable.py", ROOT/"scripts/export_public.sh") and name != "components.d.ts":
                 yield path
     for name in (".pnpm/lock.yaml", "@slidev/cli/package.json"):
         path = ROOT / "node_modules" / name
@@ -124,7 +129,8 @@ def launchers(dest, go):
         raise SystemExit("构建原生启动器需要 Go 1.25+，请设置 SLIDEV_GO 或将 go 加入 PATH。")
     for name, (system, arch) in TARGETS.items():
         env = dict(os.environ, GOOS=system, GOARCH=arch, CGO_ENABLED="0", GOTOOLCHAIN="local")
-        subprocess.run([go, "build", "-trimpath", "-ldflags=-s -w", "-o", dest/name, GO_SRC],
+        platform_src = GO_PLATFORM_SRCS["windows" if system == "windows" else "unix"]
+        subprocess.run([go, "build", "-trimpath", "-ldflags=-s -w", "-o", dest/name, GO_SRC, platform_src],
                        check=True, env=env)
     (dest/"start-linux-mac.sh").write_text("""#!/usr/bin/env bash
 set -eu
@@ -193,7 +199,7 @@ def export(args):
     version = subprocess.check_output([cli[0], "--version"], text=True).strip()
     inputs = digest(sources()) + f":{cli[0]}:{version}"
     generator = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
-    go_key = digest([GO_SRC]) + generator
+    go_key = digest(GO_SRCS) + generator
     tools = [BUNDLE/n for n in (*TARGETS, "start-linux-mac.sh", "start-windows.bat", "README.txt")]
     site = BUNDLE/"site"
     def fingerprints():
