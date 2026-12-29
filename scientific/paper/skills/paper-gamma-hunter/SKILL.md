@@ -14,7 +14,7 @@ description: 从论文大纲、拟写章节、理论问题或已有草稿出发�
 - 阅读 [Gamma 文献库约定](references/gamma-library.md)，优先读取项目 `docs/paper/library.json` 的工作区和目录绑定，以及可选 `gamma-page-map.json` 的既有 cite key 与 Page 映射；它们是技能输入，不会自动替 MCP 选择工作区。
 - 先发现 Gamma MCP 并调用 `list_workspaces`，核对配置中的工作区仍被授权。所有后续 scoped 调用显式传 `workspace_id`；不回退到 admin，也不因另一个工作区有同名目录就改目标。
 - 用 `list_folders` / `list_pages` 核实目录，跟随分页。只检索已有文献时用 Gamma `search_library`、`list_pages(title_contains=...)`，再用 `read_page` / `cite` 核对；搜索是字面匹配，不是语义检索。
-- 查缺和找论文使用 `gamma-paper-hunter`; 找书、教材、讲义使用 `gamma-book-hunter`。传递已确认的工作区和目录；遵循它们的去重、全文获取、原生属性与标签约定。
+- 查缺、找论文以及找书、教材、讲义统一使用 `gamma-hunter`。传递已确认的工作区和目录；遵循其去重、全文获取、原生属性与标签约定。
 - 文献操作统一经 Gamma MCP；必要能力不可用时报告具体缺口，暂停依赖它的入库和核验。
 - 已有 Page 与 PDF 复用；同一 Page 可归入多个目录，目录归属无主次。新增论文和书籍进入项目配置指定的目标目录；目录布局由 `docs/paper/library.json` 的 `layout` 或项目约定决定（例如 `layout: flat` 时直接位于主题根），不自行假设 `paper/inbox`、`book` 等子目录。仅需引用既有 Page 时按工作区与 Page ID 定位，不必重新归档。
 - Gamma 目标目录与 `references.bib` 保存文献准备全集，正文引用是其子集；未在正文 `\cite` 的条目可以保留在库和映射中，编译后的 `.bbl` 只包含实际引用条目。报告数量时分别说明“库/映射条目数”和“正文 cite key 数”，不强制三者相等；清理未引用条目前先确认是否与其他论文共享。

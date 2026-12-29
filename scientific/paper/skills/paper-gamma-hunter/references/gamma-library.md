@@ -1,7 +1,6 @@
 # Gamma 文献库绑定与身份
 
-`paper-gamma-hunter` 处理论文中的支撑关系；全局 `gamma-paper-hunter` /
-`gamma-book-hunter` 负责找文献、取全文并入库。库内检索和已有来源核验直接使用 Gamma MCP。
+`paper-gamma-hunter` 处理论文中的支撑关系；全局 `gamma-hunter` 负责找论文、书籍与讲义，取全文并入库。库内检索和已有来源核验直接使用 Gamma MCP。
 通过会话技能发现机制加载这些依赖；缺失时报告具体能力缺口。
 
 ## 项目绑定

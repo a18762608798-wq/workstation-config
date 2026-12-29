@@ -15,7 +15,7 @@ Exp spec 和真实产物记录本项目实际计算或测量了什么。Dxx/Sxx 
 ## 先核实依据，再组织理论正文
 
 从拟写章节或理论问题出发，查找并阅读原始论文、权威综述或教材的相关全文。
-寻找论文使用 gamma-paper-hunter；寻找书或讲义使用 gamma-book-hunter；
+寻找论文、书籍或讲义并入库统一使用 gamma-hunter；
 只检索库内已有条目时直接使用 Gamma 的 `search_library`、`list_pages` 和 `read_page`。技术引用需经过 paper-gamma-hunter 的全文核验。
 
 记录来源的 `workspace_id`、Gamma Page ID/绝对链接、页码/章节/公式位置、支持的具体论述及适用条件。
