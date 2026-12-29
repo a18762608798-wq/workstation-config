@@ -85,7 +85,7 @@
 ## 5. 已知限制
 
 1. **运行态目录缓存**：`gamma-hunter/licensed-access/aps_download.mjs` 默认 Chrome 资料目录保持 `~/.local/share/gamma-paper-hunter/aps-chrome`，避免已有本地浏览器会话失效。
-2. **共享项目写入租约**：本次已同步更新 `Pak-script`、`master-yijiang`、`random_meas`、`slidev` 共 4 个共享项目的引用；`/srv/projects/shared/variational_qc/.agents/skills/` 同步期间写入权由 `jinlong` 持有（遵守门禁未强写），待租约空闲后更新其 4 份 `paper-*` 引用即可。
+2. **共享项目同步**：`Pak-script`、`master-yijiang`、`random_meas`、`variational_qc`、`slidev` 共 5 个共享项目的活跃引用均已同步完成。
 3. **跨客户端发现**：已验证 YAML frontmatter、`name == 目录名`、相对链接与 6 账号文件可读性；未逐一重启所有 GUI 客户端实测自动触发。
 
 ---
