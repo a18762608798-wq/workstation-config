@@ -1,4 +1,0 @@
-interface:
-  display_name: "ws-ctx"
-  short_description: "按需查看命令预览、检索缓存原文、定位源码并排查输出省略问题"
-  default_prompt: "使用 $ws-ctx 帮我从压缩预览中定位相关原文并核对当前源码。"

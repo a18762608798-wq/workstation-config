@@ -1,6 +1,6 @@
 # Slidev skill
 
-This user-level skill is enabled by explicit request. Keep it under `~/.agents/skills/doc-slidev/`. Preserve the manual invocation setting, local references, assets and export templates when merging upstream changes.
+This user-level skill is enabled by explicit request. Keep it under `~/.agents/skills/slidev/`. Preserve the manual invocation setting, local references, assets and export templates when merging upstream changes.
 
 ## What's Included
 
@@ -16,7 +16,7 @@ The skill covers the following topics.
 
 ## Usage
 
-Ask the agent to use the `doc-slidev` skill and identify the target deck. Follow its project instructions and README for the runtime, scripts and deployment process. Use the [offline export template](references/core-exporting.md#standalone-template) only for an independent deck without an exporter.
+Ask the agent to use the `slidev` skill and identify the target deck. Follow its project instructions and README for the runtime, scripts and deployment process. Use the [offline export template](references/core-exporting.md#standalone-template) only for an independent deck without an exporter.
 
 ### Example Prompts
 

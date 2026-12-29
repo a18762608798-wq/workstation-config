@@ -1,7 +1,7 @@
 ---
-name: doc-slidev
+name: slidev
 disable-model-invocation: true
-description: 仅在用户明确调用 doc-slidev（或 slidev）技能或要求遵循其规范时，用 Slidev 编写、预览或导出演示文稿。普通演示、Markdown 和图表任务不触发。
+description: 仅在用户明确调用 slidev 技能或要求遵循其规范时，用 Slidev 编写、预览或导出演示文稿。普通演示、Markdown 和图表任务不触发。
 ---
 
 # Slidev 演示文稿

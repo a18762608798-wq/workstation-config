@@ -6,10 +6,8 @@
 
 ```text
 /opt/workstation-config/
-├── skills/               # 全机公共高频 Skills（ws-* / t3-* / gamma-* / doc-*；软链至各用户 ~/.agents/skills/）
+├── skills/               # 全机公共高频 Skills（按具体工具/领域命名；软链至各用户 ~/.agents/skills/）
 ├── scientific/           # 科研项目技能源（beads / computing / paper 模板与字体脚本；按项目复制，不全局软链）
-├── optional-skills/      # 外设排查与低频可选 Skills（hw-* / skill-*；不全局软链，按需读取或个人软链）
-├── maintainer-skills/    # 维护者专用 Skills（ops-*；不全局软链，仅维护者按需个人软链）
 ├── rules/
 │   └── AGENTS.common.md  # 全机公共规则单一真相源
 ├── overlays/             # 各软件公共配置清单（仅含公共字段，不含任何密钥）
@@ -30,7 +28,7 @@
 
 | 场景 | 操作 |
 |---|---|
-| 修改**已有**公共 skill（如 `doc-slidev`、`ws-ctx`） | 直接编辑 `/opt/workstation-config/skills/<name>/...`，全员立即生效，**无需同步** |
+| 修改**已有**公共 skill（如 `slidev`、`ctx`） | 直接编辑 `/opt/workstation-config/skills/<name>/...`，全员立即生效，**无需同步** |
 | **新增/删除**公共 skill | 在 `/opt/workstation-config/skills/` 增删目录后，由 dell 先执行 `sudo ws-config-sync sync --dry-run` 核对影响，再执行 `sudo ws-config-sync sync` |
 | 添加**个人私有** skill | 直接放进自己的 `~/.agents/skills/<my-skill>/`，不会被公共同步覆盖 |
 | 修改**公共规则** | 编辑 `/opt/workstation-config/rules/AGENTS.common.md`，执行 `sudo ws-config-sync sync --only rules` |
@@ -39,7 +37,7 @@
 | 添加/更新科研项目技能 | 从 `/opt/workstation-config/scientific/` 按需复制到目标项目的 `.agents/skills/`（见 [scientific/README.md](scientific/README.md)），**不经 `ws-config-sync` 全局软链** |
 | 仅检查全机同步状态 | `sudo ws-config-sync status`（普通用户运行 `ws-config-sync status` 仅检查自身） |
 
-创建或维护 Skill 时参阅公共技能 [ws-skill-creator](skills/ws-skill-creator/SKILL.md) 及其[目录模板与验证清单](skills/ws-skill-creator/references/structure-and-templates.md)。
+创建、重构或查找 Skill 时参阅公共技能 [skill-guide](skills/skill-guide/SKILL.md) 及其[目录模板与验证清单](skills/skill-guide/references/structure-and-templates.md)。
 
 详细部署、权限边界与回滚步骤见下列文档。
 * [阶段一：Skills 与 AGENTS.md 分离](docs/dev/workstation-config-separation-20261217.md)

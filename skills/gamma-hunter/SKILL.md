@@ -22,7 +22,7 @@ description: 用户明确要求为 Gamma 补充或导入论文、教材、专著
 - **教材、专著、书章、讲义**：按[书籍与讲义流程](references/book-workflow.md)核实版本与 ISBN、判重并区分整本/分章/预览。
 - **校园直连、CARSI、WebVPN 与 APS 订阅**：无开放全文时按[校园访问与订阅指南](references/campus-access.md)先验证校园出口与访问横幅，再按需走 APS 下载器、CARSI 或 WebVPN。
 
-网页交互按会话规则处理；使用 [ws-browser](../ws-browser/SKILL.md) 时先读指南，登录时再读[登录规范](../ws-web-auth/SKILL.md)，仅用本账号的独立命名会话。网络确有问题时按 [ws-proxy](../ws-proxy/SKILL.md) 诊断，保留用户后台代理设置。每个本地 PDF 必须校验真实文件类型并读前 3 页核对身份（扫描件看页图），不把 HTML 验证页当 PDF。
+网页交互按会话规则处理；使用 [agent-browser](../agent-browser/SKILL.md) 时先读指南，登录时再读[登录与凭据安全规范](../agent-browser/references/auth.md)，仅用本账号的独立命名会话。网络确有问题时按 [mihomo-proxy](../mihomo-proxy/SKILL.md) 诊断，保留用户后台代理设置。每个本地 PDF 必须校验真实文件类型并读前 3 页核对身份（扫描件看页图），不把 HTML 验证页当 PDF。
 
 ## 写入 Gamma
 
