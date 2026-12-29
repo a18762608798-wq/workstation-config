@@ -55,7 +55,9 @@ slidev build --download --out public
 slidev build slides1.md slides2.md  # Multiple builds
 ```
 
-## Export
+## Optional CLI exports
+
+Use the [portable exporter](core-exporting.md#standalone-template) for normal single-file HTML delivery. The raw CLI commands below are for explicitly requested formats.
 
 ```bash
 slidev export [entry]
@@ -65,7 +67,7 @@ Options:
 | Option | Default | Description |
 |--------|---------|-------------|
 | `--output` | - | Output filename |
-| `--format` | pdf | pdf / png / pptx / pptx-editable / md |
+| `--format` | pdf | pdf / png / md |
 | `--timeout` | 30000 | Timeout per slide (ms) |
 | `--range` | - | Slide range (e.g., 1,4-7) |
 | `--dark` | false | Export dark mode |
@@ -79,7 +81,6 @@ Options:
 Examples:
 ```bash
 slidev export
-slidev export --format pptx
 slidev export --format png --range 1-5
 slidev export --with-clicks --dark
 slidev export --timeout 60000 --wait 2000
@@ -123,7 +124,7 @@ In package.json:
   "scripts": {
     "dev": "slidev",
     "build": "slidev build",
-    "export": "slidev export"
+    "export": "bash scripts/export_public.sh"
   }
 }
 ```
@@ -131,7 +132,7 @@ In package.json:
 With arguments (note `--`):
 ```bash
 npm run dev -- --port 8080 --open
-npm run export -- --format pptx
+npm run export
 ```
 
 ## Presenting with pnpm (Local & SSH)
@@ -143,15 +144,12 @@ In a `pnpm` workspace (`pnpm-lock.yaml` / `packageManager: "pnpm@..."`):
 pnpm run dev
 pnpm exec slidev slides.md --open
 
-# SSH / headless session (loopback + SSH port forwarding)
+# SSH / headless session (loopback)
 pnpm run dev -- --no-open --port 3030
 pnpm exec slidev slides.md --no-open --port 3030
-
-# SSH / remote direct access (LAN or Tailscale)
-pnpm exec slidev slides.md --remote=your_password --bind 0.0.0.0 --port 3030 --no-open
 ```
 
-Prefer `pnpm exec slidev ...` when `package.json` wraps shell commands or hardcodes `--open` that would fail over headless SSH. See [presenter-remote](presenter-remote.md) for SSH port forwarding and proactive post-edit preview rules.
+Prefer `pnpm exec slidev ...` when `package.json` wraps shell commands or hardcodes `--open` that would fail over headless SSH. Follow [live preview over SSH](presenter-remote.md#live-preview-over-ssh) to give the user a verified browser URL.
 
 ## Boolean Options
 

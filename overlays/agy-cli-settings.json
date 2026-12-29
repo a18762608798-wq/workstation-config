@@ -25,6 +25,6 @@
     ]
   },
   "defaults": {
-    "model": "Gemini 4 Hydrogen (High)"
+    "model": "gemini-helium"
   }
 }

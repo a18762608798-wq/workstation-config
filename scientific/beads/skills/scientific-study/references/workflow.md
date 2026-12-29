@@ -2,7 +2,7 @@
 
 按项目需要将完整技能目录复制到目标项目的 `.agents/skills/`。在开发源 `/opt/workstation-config/scientific/` 中，`beads/skills/` 提供三个工作流技能，`computing/skills/` 提供计算和绘图技能，`paper/skills/` 提供论文技能。项目已有同名技能时先对照差异，保留项目定制。
 
-实验生产使用同项目中的 `scientific-experiment`，需要修改科学定义时使用 `scientific-spec`。采用论文分支的项目继续按需使用其已有 Paper skills、文献库和 LaTeX 工程。
+独立实验不需要实例化研究 Formula。研究中的 plan 只核对范围和依赖，无需另建实施计划文档。实验生产使用同项目中的 `scientific-experiment`，需要修改科学定义时使用 `scientific-spec`。采用论文分支的项目继续按需使用其已有 Paper skills、文献库和 LaTeX 工程。
 
 ## 选择分支
 
@@ -34,5 +34,5 @@ bd -C "$project" update "$paper_results_id" --metadata '{"sci_paper_inputs":{"D1
 - 文献核验和引用绑定走项目现有 Gamma 流程，核验结果按原有来源记录维护。
 - 按[项目路径约定](paper-outline.md#项目路径)解析大纲、理论笔记和稿件的位置。调用 Paper skills 时把实际路径和已查到的实验证据一并交给它们。Beads 工作项保留稿件位置、实际采用的 Dxx 版本及报告位置。
 - 制图或改图时，按[科研插图与规范同步](../../scientific-experiment/references/project-graph.md#科研插图与规范同步)调用 `scientific-figure-style`。在论文结果和复核步骤检查合图中各 Dxx 与面板的对应关系、各语言稿件的图例说明、图注及正文引用。引用已验收图件时沿用其项目约定。
-- 涉及新实验、重分析、重绘或合图时，按 [已验收产物返工](../../scientific-experiment/references/project-graph.md#已验收产物返工) 处理版本、依赖与归档。完成受影响的稿件绑定后，以本轮稿件任务为范围运行 `audit`。
+- 仅调整外观时用 figure-draft 连续试排，不改变稿件绑定。涉及新实验、重分析、正式采用重绘或合图时，按 [已验收产物返工](../../scientific-experiment/references/project-graph.md#已验收产物返工) 处理版本、依赖与归档。完成受影响的稿件绑定后，以本轮稿件任务为范围运行 `audit`。
 - 全部选定工作完成后，Molecule 记录本轮交付。论文正文继续使用 Git 的版本历史。

@@ -31,7 +31,7 @@ Even when keeping our custom `default`-based styling, individual Slidev mechanic
 
 - **Embedded Interactive Web / 3D / Chart Demos (`<iframe>` or `components/*.vue`)**:
   - Showcase pattern (e.g. `https://vueday-2021.linusb.org/7` embedding a live TroisJS 3D scene): embed interactive Three.js / Canvas / Plotly / ECharts parameter sliders or 3D state visualizers directly inside a slide for live drag/hover inspection.
-  - **Offline classroom rule**: never rely on external `https://...` iframe URLs if the deck must run in `exports/offline-web/`. Bundle self-contained HTML + local assets under `public/demos/<name>.html` (`<iframe src="/demos/<name>.html" ...>`) or author a local `components/*.vue` widget. (Note: `slidev export` PDF captures the initial state only.)
+  - **Offline playback**: prefer local Vue components. Embed all resources in the delivered HTML. Verify animations with networking disabled and no adjacent files. A requested PDF can capture click steps but cannot play animations.
 - **Cross-Slide Element Morph (`transition: view-transition`)**: Add `view-transition-name: <id>` on matching images/headings across adjacent slides of similar aspect ratio for smooth spatial morphing (avoid across radically different aspect ratios).
 - **SVG Step-Highlight Overlays**: Wrap static circuit or phase-diagram images in `relative` and overlay `<svg viewBox="0 0 W H" class="absolute inset-0 w-full h-full pointer-events-none">` driven by `v-click` / `$clicks` + `stroke-dashoffset` / `opacity` to progressively draw arrows or highlight specific layers/bonds.
 - **Code / Formula Step Evolution (`magic-move`)**: See [code-magic-move](code-magic-move.md) for Shiki token-level diff animation across code or structured snippets.

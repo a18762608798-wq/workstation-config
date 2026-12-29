@@ -1,11 +1,13 @@
 ---
 name: exporting
-description: Export presentations to PDF, PPTX, PNG, or Markdown
+description: Export one self-contained HTML file by default and add a PDF only on explicit request
 ---
 
 # Exporting Slides
 
-Export presentations to PDF, PPTX, PNG, or Markdown.
+Use live web preview during editing. When the user indicates the deck is finished or requests an export, generate one self-contained HTML file by default and add a PDF only on explicit request.
+
+Start with the [single-file workflow](#standalone-template). The browser and raw CLI sections below are for explicitly requested additional formats.
 
 ## Browser Exporter
 
@@ -23,15 +25,6 @@ Use the project's export script first. Here `slidev` denotes its local CLI. For 
 slidev export
 slidev export --output my-slides.pdf
 ```
-
-### PowerPoint Export
-
-```bash
-slidev export --format pptx           # each slide as an image
-slidev export --format pptx-editable  # native shapes, selectable text
-```
-
-`pptx-editable` measures the rendered slides and rebuilds them as PowerPoint shapes. SVG (including Mermaid), canvas, iframes, KaTeX formulas, gradients and CSS filters stay pictures, and any slide that cannot be rebuilt falls back to the image export on its own. Fonts are named, not embedded. `--per-slide` is not supported with it.
 
 ### PNG Export
 
@@ -115,7 +108,7 @@ slidev export --executable-path /path/to/chrome
 ```yaml
 ---
 exportFilename: my-presentation
-download: true              # Add download button in build
+download: false             # Avoid generating a PDF during normal builds
 export:
   format: pdf
   timeout: 30000
@@ -144,21 +137,25 @@ Use system fonts or install emoji font on server.
 
 Use the project's pinned browser or provision Chromium with the installed Playwright CLI. Check the runner's browser path and system dependencies.
 
-## Offline Classroom Bundle (`exports/`)
+## Single-file offline HTML
 
-Check the selected deck's export wrapper and the workspace scripts first. Run the documented entry point from its expected directory. Preserve the shared implementation and any custom output names. Verify the complete bundle using a loopback HTTP server. Opening `site/index.html` via `file://` can break ES modules.
+### Windows playback guide
 
-For an independent deck without Go, a browser-ready static site and a PDF can still be generated with the project CLI. Run `slidev build --base ./ --router-mode hash --out exports/offline-web/site` and `slidev export --with-clicks --output exports/slides.pdf` from the deck directory. Serve the site with `python3 -m http.server 4173 --bind 127.0.0.1 --directory exports/offline-web/site` on the presentation machine. This option requires Python there and omits native launchers.
+Give the presenter just `exports/<deck>.html`. It opens directly in Edge or Chrome, including from a USB drive. Never require commands, a server, a URL or security changes. Do not distribute intermediate build folders, executables, helper scripts, instructions, archives or duplicate HTML files.
+
+Test the HTML in an empty directory with networking disabled. Check every slide and click step, animation, figure, font and full-screen navigation. Check for console errors and external or missing local resources. Report any unsupported features.
+
+In an embedded T3 preview with per-file preference storage, the HTML restores the saved settings, slide number and click step. With other viewers that restrict browser storage, the export starts from defaults and keeps changes for the current page.
 
 ### Standalone template
 
-Only for an independent deck with `slides.md`, a local `@slidev/cli` in `node_modules` and no existing exporter.
+Use an existing workspace exporter when available. For independent decks using Slidev 52.20 and Vite 8:
 
-1. Place [export_public_template.sh](../scripts/export_public_template.sh) as `scripts/export_public.sh`, with [portable.py](../scripts/portable.py), [launcher.go](../scripts/launcher.go), [launcher_windows.go](../scripts/launcher_windows.go) and [launcher_unix.go](../scripts/launcher_unix.go) beside it. Ignore `exports/` in version control.
-2. Build on Linux with Python 3.10+, Playwright, Chromium and Go 1.25+. Set `SLIDEV_GO` if Go is outside PATH. The template uses system Chrome when available. It selects Bun for Bun projects and Node for npm, pnpm or Yarn projects. Set `SLIDEV_RUNTIME` to `bun`, `node` or an absolute runtime path to override this choice. It never installs dependencies.
-3. Run `bash scripts/export_public.sh` in the deck. This builds a relative-base SPA with hash routing, native launchers and `exports/<deck>.pdf` with click steps. Use `--force` after changes to external tools or resources. Cached outputs are checked for damage. Replaced outputs are moved to the user’s trash.
-4. Copy the complete `exports/` folder. Under `offline-web/`, select Windows.exe, Linux-x64, macOS-Intel or macOS-AppleSilicon. Launchers open a random loopback port. Use `--no-open` to print the URL and Ctrl+C to stop. The shell and batch wrappers can fall back to Python 3.7+ on port 4173. Use the PDF if the device restricts unsigned executables.
-5. Test with networking disabled, especially media, animations, presenter mode and JavaScript requests. The static audit covers common HTML and CSS asset references only.
+1. Copy [export_public_template.sh](../scripts/export_public_template.sh) to `scripts/export_public.sh`, with [portable.py](../scripts/portable.py) and [portable-vite.ts](../scripts/portable-vite.ts) beside it. Ignore `exports/` and `.cache/` in version control.
+2. Import `{ portable }` from `./scripts/portable-vite.ts` in the deck's Vite configuration and merge it with any existing settings. Only portable builds enable it. Register custom image props in the Slidev Vue template's `transformAssetUrls`, retaining the standard image, SVG and media tags. Verify dynamic URLs and external media separately.
+3. Build with Linux, Python 3.10+, the project runtime and local Slidev dependencies. Run `bash scripts/export_public.sh` from the deck root. Use `--force` to rebuild after external tool changes.
+   - **Automatic offline font subsetting**: When system `fontTools` and `brotli` are installed, `portable.py` scans the deck sources (`slides.md`, `src:`-included Markdown, `pages/`, `components/`, `layouts/`, `styles/`, `snippets/`, `global-*.vue`, `style.css`, and root `.ts`/`.js`/`.mjs` except `vite.config.ts`), subsets system `Noto Sans` (400/700 normal & italic), `Noto Sans Mono` (400/700), and—when CJK characters or `lang: zh-CN`/`zh-Hans` are detected—`Noto Sans CJK SC` (400/500/700) to WOFF2, and embeds them inside `<style id="portable-fonts">`. It also sets `html, body, #app, #page-root` and `code, kbd, samp, pre, .font-mono` fallbacks (overriding Slidev's default `Avenir Next` stack) so footer text and monospace labels stay consistent across Windows/macOS/Linux. Set `SLIDEV_PORTABLE_FONTS=0` to skip or `SLIDEV_PORTABLE_FONTS=1` to fail if fonts or `fontTools`/`brotli` are missing.
+4. Only if requested, add `--pdf` for a PDF with click steps. This requires Playwright and a browser. A normal run leaves previously requested PDFs untouched. Verify the HTML independently using the playback checks above.
 
 ## Simplified Chinese PDF checks
 

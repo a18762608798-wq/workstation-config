@@ -10,26 +10,15 @@ Spec 定义必须满足什么；数值实现方案说明如何达到它。算法
 
 图件规范定义展示的量、比较口径和验收必需的表达方式。通用配色与实现细节由绘图技能和项目技术决策管理。若已有条款明确约束列序、配色或色带，改图前按[科研插图与规范同步](../../scientific-experiment/references/project-graph.md#科研插图与规范同步)核对相关产品，保留条款 ID 并同步验证方法。外观调整本身不改变数据的科学定义。
 
-## 两部分
+## 新规范的三个章节
 
-Scientific Description 面向研究者：
+- Objective 写清研究问题、适用范围和排除项。
+- Definition 按实验自然顺序组织模型、参数、抽样、处理、观测量、输出与判据。可加二级标题。独立变化或复用的条件分配稳定的 `DEF-001` 等编号，相关条件可合写。交付路径与执行状态留在工作项。
+- Validation 用 `VAL-001 verifies DEF-001, DEF-002: 方法与证据` 说明如何检查。一次验证可以覆盖整组定义。每条 DEF 需要明确覆盖，不重复写参数和阈值。
 
-- Objective：科学问题与目标，不写实现拆分。
-- Computation Definition：模型、输入、初始和边界条件、参数范围、必要数值条件与实验过程。
-- Outputs：观测量、数据产品及其科学含义。
-- References：按需引用模型笔记、已有规范、文献或参考数据；标明来源与适用范围，不冒充已读过未核验文献。
-- Open Questions：记录无法确定的科学条件。已确定条件在 Contract 定义，描述中引用 ID，避免重复。
+新规范采用 schema 2。可选 References 和 Open Questions。方案未定时可先用 scientific-experiment 的 explore 记录比较，不需要先建规范。转为正式工作时核实定义与验收条件。
 
-Specification Contract 面向核查：
-
-- Boundary：范围、排除项、依赖。
-- Notation：只解释本规范特有符号。
-- Preconditions：合法计算前提。
-- Postconditions：成功计算所保证的结果。
-- Invariants：计算过程中需要保持的性质。
-- Validation：如何验证前述约束，不在此重新定义参数、误差界或科学条件。
-
-使用模板中确实适用的部分。不要填入算法模块结构、任务状态、虚构结果或为了填满章节而制造的约束。不适用的可选节直接删除；必要但缺失的信息写成具体问题，不留模板占位符。
+旧规范保持 schema 1、原章节与条款 ID。仅在明确迁移时换结构，并保留原 ID、交叉引用和历史版本。旧版必备标题为 Scientific Description、Objective、Computation Definition、Outputs、Specification Contract、Boundary、Validation。
 
 ## 稳定 ID 与引用
 

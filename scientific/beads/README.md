@@ -4,7 +4,15 @@
 
 此目录维护三个科研工作流技能。一个科研项目使用一个 Beads 数据库，保存数据产品、规范、工作依赖及验收证据。
 
-一轮科研工作使用 `scientific-study` 实例化，默认只安排实验交付，按需启用论文。具体实验、数据产品和证据使用 `scientific-experiment` 管理，科学规范使用 `scientific-spec`。论文大纲、正文和产物文件保存在项目中。
+独立实验默认用一个 task 执行与验收，复用规范和产品。需要协调研究交付时再用 `scientific-study` 实例化，按需启用论文。具体实验、数据产品和证据使用 `scientific-experiment` 管理，科学规范使用 `scientific-spec`。论文大纲、正文和产物文件保存在项目中。
+
+## 选择入口
+
+- [新规范](skills/scientific-spec/assets/spec-template.md)使用 Objective、Definition、Validation 三节。保留原规范、固定提交与旧条款 ID。
+- [独立实验](skills/scientific-experiment/references/project-graph.md#独立实验)使用 register、task、publish。产品支持自然名称和 Dxx/Sxx 大纲别名。
+- [试排图件](skills/scientific-experiment/references/project-graph.md#图件草稿与正式采用)使用 figure-draft，确定采用后才登记版本。
+- [比较方案](skills/scientific-experiment/references/project-graph.md#探索与选型)使用 explore、explore-prune-check 与 conclude，无需预先登记论文产品；`drop` / `promote` 结案后可清出工作树，仅保留 Beads 轻量结论与 `git_ref`，不建 `explore/archive/`。
+- 升级已有项目时先核对差异，再按[存储约定](skills/scientific-spec/references/beads-storage.md)调整 lint.sections.spec。首次使用 explore 自动合并类型。项目如有固定工作约定，同步注明草稿和探索的范围。
 
 ## 开发源与项目数据
 
@@ -25,6 +33,8 @@
 | `docs/experiment-notes/` | 跨实验复用的模型、记号、假设和简要推导。 |
 | `docs/paper/` | LaTeX 稿件、参考文献和引用核验记录。 |
 | `.beads/` | 科学规范、产品、工作依赖和验收证据。 |
+| `explore/<work>/` | 进行中或搁置的选型材料、脚本和结果记录（结案后可清出）。 |
+| `figs/.drafts/<work>/` | 各版草图和输入版本清单。 |
 
 只做计算的项目按需使用理论笔记和 Beads。需要论文大纲时，可以让 `scientific-study` 根据研究目标、交付要求或章节结构起草，并在同一份大纲上迭代。单独起草大纲无需先初始化 Beads。
 
@@ -55,6 +65,7 @@
 ```bash
 python3 skills/scientific-spec/evals/test_check_spec.py
 python3 skills/scientific-experiment/evals/test_workflow.py
+python3 skills/scientific-experiment/evals/test_lightweight.py
 python3 skills/scientific-study/evals/test_study.py
 ```
 

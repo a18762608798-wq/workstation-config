@@ -17,11 +17,14 @@ import sys
 FORMULA = "sci-qpu-comparison"
 ASSET = Path(__file__).resolve().parents[1] / "assets" / f"{FORMULA}.formula.toml"
 ROLES = ("wire", "simulate", "acquire", "assemble", "validate")
-PRODUCT = re.compile(r"[DS]\d{2,}[a-z]?")
+WORK = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
+DRAFTS = Path("figs/.drafts")
+OUTLINE_CODE = re.compile(r"[DS]\d{2,}[a-z]?")
+PRODUCT = re.compile(r"[DS]\d{2,}[a-z]?|[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
 ISSUE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
 VERSION = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
 COMMIT = re.compile(r"[a-v0-9]{32}")
-OUTLINE_ITEM = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+\[(" + PRODUCT.pattern + r")\](?!\()")
+OUTLINE_ITEM = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+\[(" + OUTLINE_CODE.pattern + r")\](?!\()")
 
 
 class ExperimentError(Exception):
@@ -31,6 +34,15 @@ class ExperimentError(Exception):
 def require(condition, message):
     if not condition:
         raise ExperimentError(message)
+
+
+def formal_path(value):
+    require(isinstance(value, str) and value.strip() and not Path(value).is_absolute(),
+            f"需要项目相对文件路径：{value!r}")
+    rel = Path(os.path.normpath(value))
+    require(".." not in rel.parts and not rel.is_relative_to(DRAFTS)
+            and not rel.is_relative_to("explore"), f"需要项目内正式文件：{value}")
+    return rel
 
 
 def metadata(record):
@@ -80,11 +92,11 @@ class Project:
             yield
 
     def file(self, value):
-        require(isinstance(value, str) and value.strip() and not Path(value).is_absolute(),
-                f"需要项目相对文件路径：{value!r}")
+        formal_path(value)
         path = (self.root / value).resolve()
         require(path.is_relative_to(self.root) and path.is_file(),
                 f"找不到项目内文件：{value}")
+        formal_path(str(path.relative_to(self.root)))
         return path
 
 
@@ -119,14 +131,41 @@ def products(rows):
         code = metadata(row).get("sci_product")
         if row.get("issue_type") != "product" or code is None:
             continue
-        require(isinstance(code, str) and PRODUCT.fullmatch(code), f"无效数据产品编号：{row['id']}")
+        require(valid_code(code), f"无效数据产品编号：{row['id']}")
         require(code not in result, f"产品 {code} 出现多条 Bead，请先核对归属。")
         result[code] = row
+    product_aliases(result)
     return result
+
+
+def valid_code(code):
+    if not isinstance(code, str) or not PRODUCT.fullmatch(code):
+        return False
+    if OUTLINE_CODE.fullmatch(code):
+        return True
+    # Product issue IDs are lowercased. Reserve d01, s02a etc. for outline codes.
+    return len(code) <= 64 and not OUTLINE_CODE.fullmatch(code.capitalize())
+
+
+def product_aliases(known):
+    aliases = {}
+    for code, row in known.items():
+        for alias in metadata(row).get("sci_aliases", []):
+            require(OUTLINE_CODE.fullmatch(alias) and alias not in known and alias not in aliases,
+                    f"大纲别名无效或已被占用：{alias}")
+            aliases[alias] = code
+    return aliases
 
 
 def prefix(project):
     return project.bd("config", "get", "issue_prefix", read=True, as_json=True)["value"]
+
+
+def ensure_type(project, name):
+    current = project.bd("config", "get", "types.custom", read=True, as_json=True)["value"]
+    types = [item.strip() for item in (current or "").split(",") if item.strip()]
+    if name not in types:
+        project.bd("config", "set", "types.custom", ",".join([*types, name]))
 
 
 def register(project, args):
@@ -139,8 +178,15 @@ def register(project, args):
         require(len(args.products) == 1, "手动登记每次接受一个编号。")
     codes = list(dict.fromkeys(args.products))
     existing = products(project.rows())
+    aliases = product_aliases(existing)
+    if args.alias:
+        require(len(codes) == 1 and not args.outline, "请为单个产品指定大纲别名。")
+        for alias in args.alias:
+            require(OUTLINE_CODE.fullmatch(alias) and alias not in existing and alias not in codes
+                    and aliases.get(alias, codes[0]) == codes[0], f"大纲别名无效或已被占用：{alias}")
     for code in codes:
-        require(PRODUCT.fullmatch(code), f"无效产品编号：{code}")
+        require(code not in aliases, f"{code} 已为其他产品的大纲别名。")
+        require(valid_code(code), f"无效产品编号：{code}")
         if args.outline:
             require(code in items and items[code]["kind"] == "product", f"{code} 不是大纲中的独立产品条目。")
     if args.view_of:
@@ -152,19 +198,21 @@ def register(project, args):
             seen.add(ancestor)
             ancestor = metadata(existing[ancestor]).get("sci_view_of")
 
-    current = project.bd("config", "get", "types.custom", read=True, as_json=True)["value"]
-    types = [name.strip() for name in (current or "").split(",") if name.strip()]
-    if "product" not in types:
-        project.bd("config", "set", "types.custom", ",".join([*types, "product"]))
+    ensure_type(project, "product")
     result = {}
     for code in codes:
         if code in existing:
             row = existing[code]
             require(not args.view_of or metadata(row).get("sci_view_of") == args.view_of,
                     f"{code} 已登记且来源视图不同，请先核对原定义。")
+            previous = metadata(row).get("sci_aliases", [])
+            if set(args.alias) - set(previous):
+                update_metadata(project, row["id"], {"sci_aliases": sorted(set(previous + args.alias))})
             result[code] = row["id"]
             continue
         fields = {"sci_product": code}
+        if args.alias:
+            fields["sci_aliases"] = sorted(set(args.alias))
         if source := args.source or items.get(code, {}).get("source"):
             fields["sci_source"] = source
         if args.view_of:
@@ -237,6 +285,7 @@ def publication_files(project, record, unchecked_files=None):
     for path in sorted(paths | checksums.keys()):
         expected = checksums.get(path)
         saved = archive.get(path, path)
+        formal_path(path)
         require(saved == path or expected is not None,
                 f"{record['id']} 的归档路径缺少原报告哈希：{path}")
         stored = project.file(saved)
@@ -321,15 +370,233 @@ def resume(project, work, signature):
     return root, steps
 
 
+def workspace(project, folder, key, create=True):
+    require(WORK.fullmatch(key), "工作键须使用小写字母、数字或短横线。")
+    path = project.root / folder / key
+    require(path.resolve() == path, f"工作目录不能经由软链接：{path}")
+    if create:
+        path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def checked_inputs(project, rows, refs):
+    inputs, tasks = {}, set()
+    for ref in refs:
+        code, version = data_ref(ref)
+        require(code not in inputs, f"重复输入：{code}")
+        task = published_input(project, rows, code, version)
+        require(task, f"缺少 {ref} 的已验收证据。")
+        inputs[code] = version
+        tasks.add(task)
+    return inputs, tasks
+
+
+def figure_draft(project, args):
+    rows = project.rows()
+    inputs, _ = checked_inputs(project, rows, args.input)
+    require(inputs.keys() <= products(rows).keys(), "输入产品尚未登记。")
+    directory = workspace(project, DRAFTS, args.work)
+    manifest = directory / "inputs.json"
+    require(not manifest.is_symlink(), "草稿清单不能是软链接。")
+    if manifest.exists():
+        require(json.loads(manifest.read_text(encoding="utf-8")) == inputs,
+                "本草稿已绑定其他输入，请另取工作键。")
+    else:
+        with manifest.open("x", encoding="utf-8") as stream:
+            stream.write(dump(inputs) + "\n")
+    return {"directory": str(directory.relative_to(project.root)), "inputs": inputs}
+
+
+def explore(project, args):
+    require(args.question.strip() and all(item.strip() for item in args.variant),
+            "需要探索问题和候选方案。")
+    directory = workspace(project, "explore", args.work)
+    issue = f"{prefix(project)}-explore-{args.work}"
+    fields = {"sci_explore": args.work, "sci_directory": str(directory.relative_to(project.root))}
+    body = "## Question\n" + args.question + "\n\n## Variants\n" + "\n".join(
+        f"- {variant}" for variant in args.variant)
+    prior = next((row for row in project.rows() if row["id"] == issue), None)
+    if prior:
+        require(prior["issue_type"] == "explore" and prior["description"].strip() == body.strip()
+                and metadata(prior).get("sci_explore") == args.work,
+                "探索键已占用，追加方案请更新原记录或使用其他工作键。")
+    else:
+        ensure_type(project, "explore")
+        project.bd("create", args.question, "--type", "explore", "--id", issue,
+                   "--description", body, "--metadata", dump(fields), as_json=True)
+    return {"issue": issue, "new": not prior, "directory": fields["sci_directory"]}
+
+
+def conclude(project, args):
+    row = project.show(args.issue)
+    require(row["issue_type"] == "explore" and args.reason.strip(), "需提供探索记录和结论理由。")
+    require(bool(args.target) == (args.outcome == "promote"), "仅 promote 需要指定正式记录 --target。")
+    dir_state = getattr(args, "dir_state", None)
+    git_ref = getattr(args, "git_ref", None)
+    data_note = getattr(args, "data_note", None)
+    if dir_state == "pruned":
+        require(args.outcome in ("promote", "drop"), "仅 promote 或 drop 可将探索目录标记为 pruned。")
+        rel_dir = metadata(row).get("sci_directory")
+        if rel_dir:
+            require(not (project.root / rel_dir).exists(),
+                    f"探索目录仍存在：{rel_dir}；请先确认无不可再生数据并移出工作树后再标记 pruned。")
+    result = {"outcome": args.outcome, "reason": args.reason, "target": args.target}
+    previous = metadata(row).get("sci_outcome")
+    if isinstance(previous, dict):
+        for field in ("dir_state", "git_ref", "data_note"):
+            if field in previous:
+                result[field] = previous[field]
+    if dir_state is not None:
+        result["dir_state"] = dir_state
+    if git_ref is not None:
+        require(git_ref.strip(), "--git-ref 不能为空。")
+        result["git_ref"] = git_ref.strip()
+    if data_note is not None:
+        require(data_note.strip(), "--data-note 不能为空。")
+        result["data_note"] = data_note.strip()
+    if row["status"] == "closed":
+        core_keys = ("outcome", "reason", "target")
+        prev_core = {k: previous.get(k) for k in core_keys} if isinstance(previous, dict) else None
+        curr_core = {k: result.get(k) for k in core_keys}
+        require(prev_core == curr_core, "探索已结案，不能改写原结论。")
+        if previous != result:
+            update_metadata(project, args.issue, {"sci_outcome": result})
+        return result
+    if args.target:
+        target = project.show(args.target)
+        require(target["issue_type"] in ("decision", "spec", "product"),
+                "采纳目标应为正式规范、决策或产品。")
+        edges(project, [(args.issue, args.target, "related")], repair=True)
+    update_metadata(project, args.issue, {"sci_outcome": result})
+    project.bd("close", args.issue, "--reason", f"{args.outcome} · {args.reason}")
+    return result
+
+
+def explore_prune_check(project, args):
+    """只读预检探索目录：未追踪/被忽略文件、外部文档引用与最后提交引用。"""
+    row = project.show(args.issue)
+    require(row["issue_type"] == "explore", "仅支持 explore 记录。")
+    rel_dir = metadata(row).get("sci_directory")
+    require(isinstance(rel_dir, str) and rel_dir.strip(), "探索记录缺少 sci_directory。")
+    directory = project.root / rel_dir
+    exists = directory.exists()
+    untracked_or_ignored = []
+    git_ref = None
+    in_git = subprocess.run(
+        ["git", "-C", str(project.root), "rev-parse", "--is-inside-work-tree"],
+        text=True, capture_output=True, check=False,
+    ).returncode == 0
+    if in_git:
+        log = subprocess.run(
+            ["git", "-C", str(project.root), "log", "-n", "1", "--format=%H", "--", rel_dir],
+            text=True, capture_output=True, check=False,
+        )
+        if log.returncode == 0 and log.stdout.strip():
+            git_ref = log.stdout.strip()
+        if exists:
+            status = subprocess.run(
+                ["git", "-C", str(project.root), "status", "--porcelain=v1",
+                 "--ignored=matching", "--untracked-files=all", "--", rel_dir],
+                text=True, capture_output=True, check=False,
+            )
+            if status.returncode == 0:
+                untracked_or_ignored = [
+                    line[3:] for line in status.stdout.splitlines()
+                    if line.startswith(("?? ", "!! "))
+                ]
+    doc_refs = []
+    skip_dirs = {".git", ".dolt", ".CondaPkg", ".pixi", "node_modules", "__pycache__", "data", "views"}
+    suffixes = {".md", ".tex"}
+    needle_forms = {rel_dir.rstrip("/"), Path(rel_dir).name}
+    dir_norm = os.path.normpath(rel_dir)
+    for cur_root, dirnames, filenames in os.walk(project.root):
+        dirnames[:] = sorted(d for d in dirnames if d not in skip_dirs)
+        cur_path = Path(cur_root)
+        for name in sorted(filenames):
+            file_path = cur_path / name
+            if file_path.suffix.lower() not in suffixes:
+                continue
+            rel_file = str(file_path.relative_to(project.root))
+            if rel_file == dir_norm or rel_file.startswith(dir_norm + os.sep):
+                continue
+            try:
+                text = file_path.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError):
+                continue
+            for idx, line in enumerate(text.splitlines(), 1):
+                if any(tok in line for tok in needle_forms):
+                    # 仅记录实际包含 explore/<work> 路径或处于 explore/ 下的同名相对引用
+                    if rel_dir.rstrip("/") in line or (rel_file.startswith("explore/") and Path(rel_dir).name in line):
+                        doc_refs.append(f"{rel_file}:{idx}")
+    return {
+        "issue": row["id"],
+        "status": row["status"],
+        "directory": rel_dir,
+        "exists": exists,
+        "outcome": metadata(row).get("sci_outcome"),
+        "git_ref": git_ref,
+        "untracked_or_ignored": untracked_or_ignored,
+        "doc_refs": doc_refs,
+    }
+
+
 def data_ref(value):
     product, sep, version = value.partition("@")
-    require(sep and PRODUCT.fullmatch(product) and VERSION.fullmatch(version),
+    require(sep and valid_code(product) and VERSION.fullmatch(version),
             f"数据输入应使用 PRODUCT@VERSION：{value}")
     return product, version
 
 
 def update_metadata(project, issue_id, fields):
     return project.bd("update", issue_id, "--metadata", dump(fields), as_json=True)
+
+
+def task(project, args):
+    """One producer also verifies and publishes its own outputs."""
+    require(WORK.fullmatch(args.work), "工作键须使用小写字母、数字或短横线。")
+    rows = project.rows()
+    known = products(rows)
+    outputs = sorted(set(args.products))
+    require(all(code in known for code in outputs), "请先登记所有输出产品。")
+    spec = baseline(project, args.spec)
+    refs = args.input
+    if args.from_draft:
+        directory = workspace(project, DRAFTS, args.from_draft, create=False)
+        manifest = directory / "inputs.json"
+        require(manifest.is_file() and not manifest.is_symlink(), "缺少本地图件草稿清单。")
+        pins = json.loads(manifest.read_text(encoding="utf-8"))
+        require(isinstance(pins, dict), "图件草稿清单应记录输入版本。")
+        refs = [f"{code}@{version}" for code, version in pins.items()]
+    inputs, upstream = checked_inputs(project, rows, refs)
+    require(inputs.keys() <= known.keys(), "输入产品尚未登记。")
+    fields = {"sci_work": args.work, "sci_spec": args.spec, "sci_outputs": outputs,
+              "sci_inputs": inputs}
+    if args.from_draft:
+        fields["sci_figure_draft"] = args.from_draft
+    issue = f"{prefix(project)}-work-{args.work}"
+    prior = [row for row in rows if metadata(row).get("sci_work") == args.work]
+    if prior:
+        require(len(prior) == 1 and prior[0]["id"] == issue and prior[0]["issue_type"] == "task"
+                and all(metadata(prior[0]).get(key) == fields.get(key)
+                        for key in (*fields, "sci_figure_draft")),
+                "工作键已绑定其他任务或条件，请另取工作键。")
+        row = prior[0]
+    else:
+        require(not active_outputs(rows, args.spec).intersection(outputs),
+                "同一规范版本已有覆盖所选产品的活跃工作。")
+        # bd create --deps blocks:X reverses the edge. Add upstream edges
+        # with explicit from/to via edges() below, as for Formula wiring.
+        deps = [f"validates:{spec}"]
+        deps.extend(f"related:{known[code]['id']}" for code in outputs)
+        row = project.bd("create", args.title or f"生产与验收 {', '.join(outputs)}",
+                         "--id", issue, "--type", "task", "--description",
+                         "按绑定版本实现并验证，核对报告后使用 publish 登记。",
+                         "--metadata", dump(fields), "--deps", ",".join(deps), as_json=True)
+    edges(project, [(issue, spec, "validates"),
+                    *((issue, known[code]["id"], "related") for code in outputs),
+                    *((issue, source, "blocks") for source in upstream)],
+          repair=row["status"] != "closed")
+    return {"issue": issue, "new": not prior, "status": row["status"], **fields}
 
 
 def active_outputs(rows, spec):
@@ -348,7 +615,7 @@ def active_outputs(rows, spec):
 
 
 def pour(project, args):
-    require(re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", args.work), "工作键须使用小写字母、数字或短横线。")
+    require(WORK.fullmatch(args.work), "工作键须使用小写字母、数字或短横线。")
     product_ids = sorted(set(args.products))
     simulation, sim_version = data_ref(args.simulation)
     qubits, qubit_version = data_ref(args.qubits)
@@ -362,6 +629,8 @@ def pour(project, args):
     signature = hashlib.sha256(dump(plan).encode()).hexdigest()
     prior = resume(project, args.work, signature)
     if not prior:
+        require(not any(metadata(row).get("sci_work") == args.work for row in rows),
+                "工作键已用于其他任务。")
         require(not active_outputs(rows, args.spec) & set(product_ids),
                 "同一规范版本已有覆盖所选产品的活跃工作。")
     sim_check = input_task(project, known, simulation, sim_version)
@@ -452,6 +721,11 @@ def publish(project, args):
     receipt = {"spec": version_ref, "inputs": inputs, "outputs": outputs,
                "report": str(report_path.relative_to(project.root)),
                "report_sha256": hashlib.sha256(raw).hexdigest()}
+    if fields.get("sci_figure_draft"):
+        require(all(report.get("artifact_sha256", {}).get(path)
+                    for output in outputs.values() for path in output["files"]),
+                "正式采用图件时，须在 artifact_sha256 中提供每个输出的 SHA-256。")
+    publication_files(project, {"id": task["id"], "metadata": {**fields, "sci_publication": receipt}})
     existing = fields.get("sci_publication")
     require(not existing or existing == receipt, "此任务已绑定其他证据，另开新一轮再发布。")
     require(task["status"] != "closed" or existing == receipt, "已关闭任务缺少本次证据，请核对任务状态。")
@@ -468,7 +742,12 @@ def map_data(project, args):
     mapped = {code: {"bead": row["id"], "source": metadata(row).get("sci_source"),
                      "view_of": metadata(row).get("sci_view_of"), "work": [], "evidence": []}
               for code, row in known.items()}
+    aliases = product_aliases(known)
+    for alias, code in aliases.items():
+        mapped[code].setdefault("aliases", []).append(alias)
     for row in rows:
+        if row["issue_type"] == "explore":
+            continue
         fields = metadata(row)
         for code in fields.get("sci_outputs", []):
             if code not in mapped:
@@ -489,12 +768,14 @@ def map_data(project, args):
                 try:
                     publication_files(project, row)
                     evidence["status"] = "证据已登记"
-                except ExperimentError as error:
+                except (ExperimentError, OSError, ValueError, TypeError, KeyError, AttributeError) as error:
                     evidence.update(status="证据待核对", detail=str(error))
             mapped[code]["evidence"].append(evidence)
 
     for item in inventory(project.root, args.outline) if args.outline else []:
-        if item["kind"] == "product":
+        if item["product"] in aliases:
+            mapped[aliases[item["product"]]].setdefault("outline_sources", {})[item["product"]] = item["source"]
+        elif item["kind"] == "product":
             mapped.setdefault(item["product"], {"bead": None, "source": item["source"],
                                                  "view_of": None, "work": [], "evidence": []})
     return dict(sorted(mapped.items()))
@@ -506,6 +787,8 @@ def render_map(data):
              "|---|---|---|---|"]
     for code, row in data.items():
         link = row["bead"] or "未登记"
+        if row.get("aliases"):
+            link += "（大纲 " + ", ".join(row["aliases"]) + "）"
         if row["view_of"]:
             link += f"（{row['view_of']} 的视图）"
         if row["source"]:
@@ -623,9 +906,10 @@ def audit(project, paper_task):
                     finding(paper_task, "paper_source", f"{product} 的稿件文件未列入绑定版本的产物清单。",
                             product=product, version=version, source=source)
                 source_products.add(product)
-            if source.get("sha256"):
+            if artifact is not None or source.get("sha256"):
                 try:
-                    require(file_sha256(project.file(artifact)) == source["sha256"],
+                    current = project.file(artifact)
+                    require(not source.get("sha256") or file_sha256(current) == source["sha256"],
                             f"{group} 的稿件来源文件哈希不符：{artifact}")
                 except (ExperimentError, OSError) as error:
                     finding(paper_task, "paper_source", str(error), source=source)
@@ -664,6 +948,34 @@ def main():
     reg.add_argument("--title")
     reg.add_argument("--source")
     reg.add_argument("--view-of")
+    reg.add_argument("--alias", action="append", default=[], help="附加 Dxx/Sxx 大纲别名，可重复")
+    trial = commands.add_parser("explore", help="保存待比较的方案，无需产品或正式规范")
+    trial.add_argument("--work", required=True)
+    trial.add_argument("--question", required=True)
+    trial.add_argument("--variant", action="append", required=True)
+    finish = commands.add_parser("conclude", help="写入探索结论并关闭记录")
+    finish.add_argument("issue")
+    finish.add_argument("outcome", choices=("promote", "drop", "hold"))
+    finish.add_argument("--reason", required=True)
+    finish.add_argument("--target", help="采纳结论的规范、决策或产品 ID")
+    finish.add_argument("--dir-state", choices=("kept", "pruned"),
+                        help="可选：记录探索目录是否已清出工作树")
+    finish.add_argument("--git-ref", help="可选：清理前最后包含该目录的 Git commit")
+    finish.add_argument("--data-note", help="可选：被忽略数据的去向或可重算说明")
+    prune_chk = commands.add_parser("explore-prune-check",
+                                    help="只读预检探索目录的未追踪文件、文档引用与 git_ref")
+    prune_chk.add_argument("issue")
+    draft = commands.add_parser("figure-draft", help="复核输入并准备可重复绘图的草稿目录")
+    draft.add_argument("--work", required=True)
+    draft.add_argument("--input", action="append", default=[])
+    single = commands.add_parser("task", help="为独立实验建立或复用一个生产与验收任务")
+    single.add_argument("--work", required=True)
+    single.add_argument("--spec", required=True)
+    single.add_argument("--title")
+    source = single.add_mutually_exclusive_group()
+    source.add_argument("--input", action="append", default=[])
+    source.add_argument("--from-draft")
+    single.add_argument("products", nargs="+")
     workflow = commands.add_parser("pour", help="生成或恢复一轮模拟机与真机数据对照")
     workflow.add_argument("--work", required=True)
     workflow.add_argument("--spec", required=True)
@@ -676,6 +988,7 @@ def main():
     mapping = commands.add_parser("map", help="从项目库按需查看实验映射")
     mapping.add_argument("--outline", help="补充尚未登记的大纲需求")
     mapping.add_argument("--json", action="store_true")
+    mapping.add_argument("--include-explore", action="store_true", help="另列探索问题及结论")
     audit_parser = commands.add_parser("audit", help="只读核对发布证据、输入版本和 blocks 依赖")
     audit_parser.add_argument("--paper-task", help="按指定稿件任务的绑定确定本次验收范围")
     audit_parser.add_argument("--json", action="store_true")
@@ -688,15 +1001,32 @@ def main():
             project = Project(root)
             if args.command == "map":
                 output = map_data(project, args)
+                trials = []
+                if args.include_explore:
+                    trials = [{"id": row["id"], "question": row["title"], "status": row["status"],
+                               "directory": metadata(row).get("sci_directory"),
+                               "outcome": metadata(row).get("sci_outcome")}
+                              for row in project.rows() if row["issue_type"] == "explore"]
                 if not args.json:
                     print(render_map(output))
+                    for trial in trials:
+                        result = trial["outcome"] or {}
+                        state = f" [{result['dir_state']}]" if result.get("dir_state") == "pruned" else ""
+                        print(f"- 探索 {trial['id']} {trial['question']} "
+                              f"({result.get('outcome', trial['status'])}){state} {result.get('target') or ''}")
                     return 0
+                if args.include_explore:
+                    output = {"products": output, "explore": trials}
+            elif args.command == "explore-prune-check":
+                output = explore_prune_check(project, args)
             elif args.command == "audit":
                 output = audit(project, args.paper_task)
                 print(json.dumps(output, ensure_ascii=False, indent=2) if args.json else render_audit(output))
                 return 0 if output["ok"] else 1
             else:
-                operation = {"register": register, "pour": pour, "publish": publish}[args.command]
+                operation = {"register": register, "pour": pour, "publish": publish,
+                             "figure-draft": figure_draft, "task": task,
+                             "explore": explore, "conclude": conclude}[args.command]
                 with project.write():
                     output = operation(project, args)
         print(json.dumps(output, ensure_ascii=False, indent=2))

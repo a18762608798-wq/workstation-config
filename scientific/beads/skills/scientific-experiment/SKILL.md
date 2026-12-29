@@ -1,20 +1,17 @@
 ---
 name: scientific-experiment
-description: 以项目内一个 Beads 库组织科学计算的实验工作。用于把论文大纲的 Dxx 需求和已有 Sxx 产物接成实验映射、用 Formula 实例化项目工作，以及管理已验收图件或数据的返工、版本绑定和证据核对。单独起草或澄清科学规范使用 scientific-spec。
+description: 管理项目 Beads 的探索对比、独立实验、产品与输入版本、科研图件迭代和正式发布。用于安排工作、查询映射和核对证据。单独维护科学定义使用 scientific-spec。
 ---
 
 # Scientific Experiment
 
-以数据产品为入口，在同一个科研项目的库里维护需求、来源、科学定义和工作关系。旧 exp/shared 目录用于查找现有内容，按工作能否独立执行和验收决定 issue 边界。跨扫描线共用批次、归一化或统计窗口时，把相关工作保持在一份科学定义内。
+先核对目标项目、已有记录和用户授权。只读请求使用 `bd --readonly`、`outline`、`map` 或 `audit`。脚本需要 Python 3.10+、系统文件锁和项目 Beads 库。接口见[项目操作约定](references/project-graph.md)。
 
-脚本需要 Python 3.10+、系统文件锁和已初始化的项目 Beads 库。已使用 `bd 1.3.4` 与 `1.4.0` 验证。
+## 选择最少的工作记录
 
-1. 核对项目路径和已有规则，明确用户要看映射、安排工作，还是登记实际验收。按需读取相关大纲条目、现有映射和规范，找出真实输入来源、共享方法和已完成工作。优先使用用户指定位置或项目约定，默认大纲为 `docs/planning/paper-outline.md`，理论笔记在 `docs/experiment-notes/`。旧文档仍是权威来源时，先在隔离库验证映射，再依项目规则切换。
-2. 有大纲时，用 [项目操作约定](references/project-graph.md) 中的 `outline` 检查编号。独立计算可直接登记产品。登记应独立引用的产品，保留 Dxx/Sxx 和原始来源。把 S03 这类已有数据的视图关联到来源产品。现有证据缺失、范围不符或口径不明时，记下待核对项。
-3. 确定产品科学定义及验证判据，使用已确认的 `SPEC_ID@DOLT_COMMIT` 引用。需要补充规范时按同套工具中的 `scientific-spec` 管理。可跨实验复用的技术决定用 `decision` 记录，局部实现方案写在有关工作项。
-4. 在授权安排工作时，使用 Formula 生成一轮工作。对于模拟机与真机对照，`pour` 按指定产品、规范版本、模拟数据版本和比特映射版本创建 Molecule，自动复用同版本共享输入验收任务。修复未完成的连线时使用同一个工作键，新一轮工作使用新键。其他独立工作可直接建 issue。
-5. 按 [并行执行约定](references/project-graph.md#并行执行)检查就绪任务。优先让多个 Agent 并行推进可独立交付的任务。硬件任务和长时计算使用用户授权的项目入口。使用 `publish` 登记实际已通过的验证报告和产物，再关闭对应验收任务。
-6. 用 `map` 按需报告需求覆盖、输入来源和证据状态。它从库中读出现况，默认输出到终端，不产生需要手工同步的 experiment-map。保留论文大纲和正式产物作为各自的来源。导出 HTML 实验地图时，使用[地图配色与状态标记](references/project-graph.md#html-实验地图的配色)。
-7. 制作或修改科研插图时，按[科研插图与规范同步](references/project-graph.md#科研插图与规范同步)调用项目的 `scientific-figure-style`，核对图义、技术决策和实际交付要求。重绘、合图、重算或迁移已验收的产物时，按[已验收产物返工](references/project-graph.md#已验收产物返工)处理版本、依赖与归档。收尾时用 `audit` 只读核对。
-
-读取 [项目操作约定](references/project-graph.md) 可查看命令、记录字段和首期覆盖边界。
+- 一次性演草可留在会话中。需要跨会话保留比较结论（含负结果）时用 [explore](references/project-graph.md#探索与选型)，按[探索目录约定](references/project-graph.md#探索目录约定)放入 `explore/<work>/`。未定方案不预占大纲编号、不建正式规范。`drop` / `promote` 结案且经 `explore-prune-check` 确认无不可再生文件与断链后，可清出工作树、仅保留 Beads 轻量结论与 `git_ref`，不建 `explore/archive/`。不得以探索名义改动正式文件或提交未经授权的真机任务。
+- **独立实验默认一个 task**。复用或登记可独立交付、验收、引用或共用的产品。先核对输入版本和已有结果，绑定已确认的 `SPEC_ID@DOLT_COMMIT`，再用 [task](references/project-graph.md#独立实验) 完成实现、计算与验证。没有论文大纲也能登记产品。技术细节记在工作项，跨实验复用的选择才单列 decision。
+- 只在确有分工、阻塞或可复用的阶段时拆任务。真机与模拟对照可用 [pour](references/project-graph.md#生成与推进工作) 复用输入与连线。跨实验或稿件统筹按需用 scientific-study。按[并行执行约定](references/project-graph.md#并行执行)协调独立任务。涉及长时计算、真机提交时遵循项目授权。
+- 保留既有 Dxx/Sxx 和产品来源。`outline` 解析需求，`register` 支持自然名称与大纲别名。跨扫描线共用的批次、归一化和统计窗口保持在同一份科学定义内。科学条件变化先用 scientific-spec 更新相关规范。
+- 改图先按[图件草稿与正式采用](references/project-graph.md#图件草稿与正式采用)使用 scientific-figure-style。中间版在草稿目录迭代。正式采用时检查图义、归档和稿件引用。
+- 用 [publish](references/project-graph.md#验收报告与映射) 登记通过验证的实际报告和产物，脚本会关闭验收任务。返工后用 audit 复查。map 按需展示来源、版本和证据，HTML 视图沿用[地图配色](references/project-graph.md#html-实验地图的配色)。历史任务勾选和文件存在性均不能代替科学验收。

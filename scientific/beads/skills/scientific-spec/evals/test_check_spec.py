@@ -54,6 +54,32 @@ class CheckSpecTests(unittest.TestCase):
     def codes(self, result, severity="errors"):
         return {item["code"] for item in result[severity]}
 
+    def test_compact_group_and_readback(self):
+        body = ("# Objective\n检验归一化。\n# Definition\n## Model\n"
+                "- DEF-001: 输入态归一化。\n- DEF-002: 输出末态范数。\n"
+                "# Validation\n- VAL-001 verifies DEF-001, DEF-002: 检查输入和输出范数。")
+        item = record(body=body)
+        item["metadata"]["scientific_spec_schema"] = 2
+        self.assertTrue(CHECKER.check([item, record("legacy")])["ok"])
+        for old, new, code in [
+            ("# Definition", "# Notes", "missing_section"),
+            ("检验归一化。", "", "empty_objective"),
+            ("检查输入和输出范数。", "", "empty_validation"),
+            (", DEF-002", "", "uncovered_constraint"),
+            (", DEF-002", ", DEF-999", "dangling_reference"),
+            ("# Validation", "## Definition", "duplicate_section"),
+        ]:
+            with self.subTest(code=code):
+                result = CHECKER.check([dict(item, description=body.replace(old, new))])
+                self.assertIn(code, self.codes(result))
+        item.pop("metadata")
+        self.assertTrue(CHECKER.check([item], historical=True)["ok"])
+        self.assertFalse(CHECKER.check([item])["ok"])
+
+    def test_legacy_headings_still_checked(self):
+        item = record(body=BODY.replace("## Outputs", "## Unknown"))
+        self.assertIn("missing_section", self.codes(CHECKER.check([item])))
+
     def test_complete_spec_and_literal_math(self):
         result = CHECKER.check([record()])
         self.assertTrue(result["ok"], result)

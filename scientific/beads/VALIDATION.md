@@ -2,6 +2,13 @@
 
 日期：2026-12-16（初版 2026-11-18）。最新验证环境为 Linux、Python 3 标准库及官方 `bd 1.4.0`（同时覆盖 embedded Dolt 与系统托管 `beads-dolt.service` server 模式，Dolt `2.7.5`）。
 
+## 轻量流程复验（2026-12-18）
+
+- 在 bd 1.4.0 下通过 12 项规范校验测试。覆盖 schema 1 和 2 混用、模板缺项、分组验证、未覆盖的条款、无效引用和历史读回。
+- test_lightweight.py 在独立合成库验证探索的三个去向、别名防冲突、按工作键复用任务、输入依赖方向、重复试排不新增任务、图件定稿与哈希、草稿和探索路径隔离、输入损坏及稿件审计。
+- test_workflow.py 和 test_study.py 在另外两个隔离库通过。四份受影响的技能入口均通过 quick_validate.py。以上验证不运行科学计算。
+- bd 1.4.0 初始化空目录要先进入该目录。创建任务时用显式 from/to 添加 blocks，避免 create --deps blocks:X 将边反向。
+
 ## bd 1.4.0 迁移复验（2026-12-16）
 
 - 在升级为系统级 `bd 1.4.0` 后，隔离重跑 `test_check_spec.py`（10/10）、`test_workflow.py` 与 `test_study.py`，全部通过。

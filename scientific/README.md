@@ -10,7 +10,7 @@
 | --- | --- |
 | [scientific-study](beads/skills/scientific-study/SKILL.md) | 起草大纲，统筹一轮研究及可选的论文工作 |
 | [scientific-spec](beads/skills/scientific-spec/SKILL.md) | 维护科学定义、约束和规范版本 |
-| [scientific-experiment](beads/skills/scientific-experiment/SKILL.md) | 管理产品、实验依赖、验收和返工 |
+| [scientific-experiment](beads/skills/scientific-experiment/SKILL.md) | 管理探索、独立实验、产品、图件迭代与验收 |
 
 ## 计算与绘图
 

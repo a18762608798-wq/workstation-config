@@ -1,0 +1,108 @@
+% Communications Physics 中文对照稿，图件与文献库和英文稿共用
+% 从 docs/paper/ 运行 latexmk -xelatex -bibtex main-zh.tex
+% https://www.nature.com/commsphys/submit/formatting-guidelines
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=25mm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{authblk}
+\usepackage{xeCJK}
+\renewcommand{\abstractname}{摘要}
+\renewcommand{\figurename}{图}
+\renewcommand{\tablename}{表}
+% 从 docs/paper/ 编译；字体与 LICENSE 固定保存在项目 assets/fonts/。
+\setCJKmainfont[Path=../../assets/fonts/noto-serif-cjk/,
+  BoldFont=NotoSerifCJKsc-Bold.otf,
+  ItalicFont=NotoSerifCJKsc-Regular.otf]{NotoSerifCJKsc-Regular.otf}
+\setCJKmonofont[Path=../../assets/fonts/noto-serif-cjk/]{NotoSerifCJKsc-Regular.otf}
+\usepackage{xcolor}
+\usepackage{lineno}
+\renewcommand{\linenumberfont}{\normalfont\tiny\color{gray}}
+\usepackage[numbers,square,sort&compress]{natbib}
+\usepackage[
+  unicode=true,
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue,
+  bookmarksnumbered=true
+]{hyperref}
+
+\renewcommand\Affilfont{\normalsize}
+
+% 图文件沿用项目 figs/<feature>/；从 docs/paper/ 使用 ../../figs/<feature>/...。
+% 中英文稿引用同一文件，不为模板另建图片副本目录。
+
+\title{}
+
+\author[1,*]{第一作者}
+\author[1,2]{第二作者}
+\affil[1]{单位一，城市，国家}
+\affil[2]{单位二，城市，国家}
+\affil[*]{通讯作者：email@institution.edu}
+
+\date{}
+
+\begin{document}
+
+\maketitle
+\linenumbers
+
+% 中文摘要（英文建议 150 至 250 词，不引用文献）
+\begin{abstract}
+\normalsize
+\end{abstract}
+
+\section*{引言}
+% 末段简述主要结果和结论。
+
+\section*{结果}
+\subsection*{主要结果一}
+
+% \begin{figure}[htbp]
+%   \centering
+%   \includegraphics[width=88mm]{../../figs/<feature>/<figure>.pdf}
+%   \caption{\textbf{简明图题。}面板 \textbf{a}、\textbf{b} 说明、误差棒定义与参数。}
+%   \label{fig:fig1}
+% \end{figure}
+
+% \begin{table}[htbp]
+%   \centering
+%   \caption{\textbf{简短表格标题。}说明与单位。}
+%   \label{tab:tab1}
+%   \begin{tabular}{lcc}
+%     \toprule
+%     物理量 & 数值 & 单位 \\
+%     \midrule
+%     \bottomrule
+%   \end{tabular}
+% \end{table}
+
+\section*{讨论}
+
+\section*{方法}
+\subsection*{理论模型或实验方案}
+% 涉及统计分析时保留下列小节。方法部分也可放在引言之后。
+\subsection*{统计分析}
+
+\section*{数据可用性}
+
+\section*{代码可用性}
+
+% 与英文版共用文献库
+\renewcommand{\refname}{参考文献}
+\bibliographystyle{naturemag}
+\bibliography{references}
+
+\section*{致谢}
+
+\section*{作者贡献}
+
+\section*{利益冲突声明}
+% 请全体作者确认后据实填写。
+
+\end{document}

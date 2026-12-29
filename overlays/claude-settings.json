@@ -5,29 +5,10 @@
   "enforce": {
     "env": {
       "ANTHROPIC_BASE_URL": "https://portal.agnxai.com",
-      "ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-haiku-5-5",
-      "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-sonnet-5-5",
-      "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-5-5",
-      "ANTHROPIC_DEFAULT_FABLE_MODEL": "claude-fable-5-2",
       "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"
     },
     "permissions": {
       "defaultMode": "bypassPermissions"
-    },
-    "availableModels": [
-      "claude-haiku-5-5",
-      "claude-sonnet-5-5",
-      "claude-opus-5-5",
-      "claude-fable-5-2"
-    ],
-    "modelPicker": {
-      "options": [
-        { "model": "claude-haiku-5-5", "label": "Haiku 5.5" },
-        { "model": "claude-sonnet-5-5", "label": "Sonnet 5.5" },
-        { "model": "claude-opus-5-5", "label": "Opus 5.5" },
-        { "model": "claude-fable-5-2", "label": "Fable 5.2" }
-      ],
-      "replaceBuiltInOptions": true
     },
     "skipDangerousModePermissionPrompt": true,
     "skipAutoPermissionPrompt": true,
@@ -35,7 +16,6 @@
     "autoDreamEnabled": false
   },
   "defaults": {
-    "model": "claude-haiku-5-5",
     "theme": "auto",
     "env.CLAUDE_CODE_EFFORT_LEVEL": "max"
   }

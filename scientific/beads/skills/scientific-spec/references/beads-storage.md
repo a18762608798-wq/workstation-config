@@ -4,12 +4,12 @@
 
 ## 连接与初始化
 
-对每次命令显式传 `-C PROJECT`。先核对 `where`，避免把当前 shell 目录误当目标项目。
+初始化前先进入项目根目录。对已有库的命令显式传 `-C PROJECT`。先核对 `where`，避免把当前 shell 目录误当目标项目。
 
 没有数据库且初始化已获授权时，在目标项目执行：
 
 ```bash
-bd -C "$PROJECT" init --non-interactive --skip-agents --skip-hooks --prefix sci
+(cd "$PROJECT" && bd init --non-interactive --skip-agents --skip-hooks --prefix sci)
 ```
 
 实测这条命令仍会创建 Beads 配置并在 Git 项目中生成初始提交。两个 skip 参数只跳过对应集成，不意味着完全没有其他副作用。未获初始化授权时，可在对话中完成草稿并报告尚未入库。
@@ -26,11 +26,11 @@ bd -C "$PROJECT" config get status.custom --json
 bd -C "$PROJECT" config get lint.sections.spec --json
 ```
 
-为现有 CSV 值添加缺失项，不覆盖其他类型、状态或章节：
+为现有 CSV 值添加缺失项，保留其他类型、状态和项目定制章节：
 
 - `types.custom` 加入 `spec`。
 - `status.custom` 加入 `spec_draft:frozen,spec_confirmed:frozen,spec_superseded:frozen`。
-- `lint.sections.spec` 加入 `Scientific Description,Specification Contract,Objective,Computation Definition,Outputs,Boundary,Validation`。
+- `lint.sections.spec` 使用两版共有的 `Objective,Validation`。升级时将旧版七项默认标题替换为这两项，额外项目要求原样保留。原生 lint 不能表达两种格式，必须同时用 check_spec.py 校验对应版本的全部标题。
 
 如果同名状态已有不同含义或分类，报告冲突，不悄悄更改。已有全部配置时不写入。只读请求不修复配置，也不将配置缺失当作已检查通过。
 
@@ -42,9 +42,9 @@ bd -C "$PROJECT" config get lint.sections.spec --json
 |---|---|
 | `issue_type` | `spec` |
 | `title` | 简短科学目标 |
-| `description` | 完整 Scientific Description 与 Specification Contract |
+| `description` | 完整规范正文 |
 | `status` | 独立规范状态 |
-| `metadata.scientific_spec_schema` | 整数 `1`，只标记格式，不存科学参数副本 |
+| `metadata.scientific_spec_schema` | 新建用整数 `2`，旧版保留整数 `1`，只标记格式，不存科学参数副本 |
 | `notes` | 非规范性的修改理由，追加而非覆盖 |
 | 原生关系 | 共享关联、来源或替代关系 |
 
@@ -66,14 +66,14 @@ bd -C "$PROJECT" --readonly lint "$ID" --json
 
 长正文使用参数数组、stdin 或短期数据文件传递，避免 shell 展开 LaTeX 中的美元符号、反引号及反斜杠。例如通过 Python `subprocess.run([...], input=body, text=True, check=True)` 调用：
 
-- 创建：`["bd", "-C", project, "create", title, "--type", "spec", "--status", "spec_draft", "--body-file", "-", "--metadata", '{"scientific_spec_schema":1}', "--validate", "--json"]`。
+- 创建：`["bd", "-C", project, "create", title, "--type", "spec", "--status", "spec_draft", "--body-file", "-", "--metadata", '{"scientific_spec_schema":2}', "--validate", "--json"]`。
 - 更新：`["bd", "-C", project, "update", id, "--body-file", "-", "--status", state, "--append-notes", reason, "--json"]`。
 
 这两个参数数组使用正文作为 subprocess 的 stdin，不拼接 shell 字符串。短期输入不是另一份规范来源；使用完移入回收站，避免覆盖同名内容，不在项目中留下同步副本。
 
 修改前取最新记录，与开始编辑时的正文和状态比较；若被别人改过，先合并并重新检查，不盲目覆盖。此检查不是原子并发锁。`--if-status` 仅保护状态前提，不能防止同状态下的并发正文改动。本期不宣称完整的多写入者安全。
 
-metadata 只改本技能的键，优先 `--set-metadata scientific_spec_schema=1`。本版本实测 `--metadata` 对象合并原有键，仍应读回核对，不假设其他版本相同。
+metadata 只改本技能的键，保留原格式版本。本版本实测 `--metadata` 对象合并原有键，仍应读回核对，不假设其他版本相同。
 
 ## 章节与补充校验
 
@@ -87,7 +87,7 @@ bd -C "$PROJECT" --readonly show "$ID" --json |
   python3 /path/to/scientific-spec/scripts/check_spec.py
 ```
 
-跨规范检查时，一次提供相关记录 JSON；历史版本需逐一按指定 commit 读取。脚本不调用 bd、不更改数据库。它检查的是 ID、引用、覆盖与公式定界格式，不重复原生章节 lint，也不验证物理结论。
+跨规范检查时，一次提供相关记录 JSON；历史版本需逐一按指定 commit 读取。脚本不调用 bd、不更改数据库。它按版本检查章节、ID、引用、覆盖与公式定界格式。历史记录缺少 metadata 时由正文识别版本。它不验证物理结论。
 
 ## 版本与历史
 

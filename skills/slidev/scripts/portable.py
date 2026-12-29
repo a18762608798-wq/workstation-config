@@ -1,8 +1,10 @@
 """Build offline Slidev deliverables. Run from the deck root via export_public.sh."""
 import argparse
+import base64
 import fcntl
 import hashlib
 from html.parser import HTMLParser
+import io
 import json
 import os
 from pathlib import Path
@@ -15,17 +17,93 @@ import uuid
 
 ROOT = Path.cwd()
 OUT = ROOT / "exports"
-BUNDLE = OUT / "offline-web"
-CLI = ROOT / "node_modules/@slidev/cli/bin/slidev.mjs"
-GO_SRC = ROOT / "scripts/launcher.go"
-GO_PLATFORM_SRCS = {
-    "windows": ROOT / "scripts/launcher_windows.go",
-    "unix": ROOT / "scripts/launcher_unix.go",
-}
-GO_SRCS = [GO_SRC, *GO_PLATFORM_SRCS.values()]
-TARGETS = {"Windows.exe": ("windows", "amd64"), "Linux-x64": ("linux", "amd64"),
-           "macOS-Intel": ("darwin", "amd64"), "macOS-AppleSilicon": ("darwin", "arm64")}
+WORKSPACE = ROOT
+CLI = WORKSPACE / "node_modules/@slidev/cli/bin/slidev.mjs"
+CACHE = WORKSPACE / ".cache" / "portable" / ROOT.name
+VITE = Path(__file__).resolve().with_name("portable-vite.ts")
 TRASH = Path.home() / ".local/share/Trash/files"
+
+# Slidev reads preferences before mounting. An opaque preview can provide storage
+# scoped to the current file. Other sandboxed viewers use page-local memory.
+STORAGE_FALLBACK = """\
+try {
+  void window.localStorage
+} catch (error) {
+  if (error.name !== 'SecurityError') throw error
+
+  const preferences = new Map()
+  let save = () => {}
+  const token = new URLSearchParams(location.search).get('__t3_file_storage')
+  if (token && window.parent !== window) {
+    const channel = new MessageChannel()
+    const type = 't3/file-preview/storage/v1'
+    const target = document.referrer ? new URL(document.referrer).origin : '*'
+    const saved = await new Promise(resolve => {
+      const timer = setTimeout(() => resolve(null), 500)
+      channel.port1.onmessage = ({ data }) => {
+        clearTimeout(timer)
+        resolve(data)
+      }
+      window.parent.postMessage({ type, token, operation: 'read' }, target, [channel.port2])
+    })
+    channel.port1.close()
+    if (Array.isArray(saved)) {
+      for (const [key, value] of saved) preferences.set(key, value)
+      save = (operation, key, value) => {
+        window.parent.postMessage({ type, token, operation, key, value }, target)
+      }
+
+      const positionKey = 'slidev-preview-position'
+      const slideHash = /^#[/][1-9][0-9]*(?:[?]clicks=[0-9]+)?$/
+      let lastPosition = preferences.get(positionKey)
+      if (!location.hash && slideHash.test(lastPosition ?? '')) {
+        history.replaceState(history.state, '', lastPosition)
+      }
+
+      function savePosition() {
+        const position = location.hash
+        if (!slideHash.test(position) || position === lastPosition) return
+        lastPosition = position
+        save('set', positionKey, position)
+      }
+
+      // Slidev changes pages and click steps through history; this does not emit hashchange.
+      for (const method of ['pushState', 'replaceState']) {
+        const changeHistory = history[method]
+        history[method] = function (...args) {
+          changeHistory.apply(this, args)
+          savePosition()
+        }
+      }
+      addEventListener('hashchange', savePosition)
+    }
+  }
+
+  Object.defineProperty(window, 'localStorage', {
+    configurable: true,
+    value: {
+      get length() { return preferences.size },
+      key(index) { return Array.from(preferences.keys())[index] ?? null },
+      getItem(key) { return preferences.get(String(key)) ?? null },
+      setItem(key, value) {
+        key = String(key)
+        value = String(value)
+        preferences.set(key, value)
+        save('set', key, value)
+      },
+      removeItem(key) {
+        key = String(key)
+        preferences.delete(key)
+        save('remove', key)
+      },
+      clear() {
+        preferences.clear()
+        save('clear')
+      },
+    },
+  })
+}
+"""
 
 
 def slidev_command():
@@ -75,7 +153,7 @@ def sources():
         dirs[:] = [d for d in dirs if d not in ignored]
         for name in names:
             path = Path(folder) / name
-            if path not in (*GO_SRCS, ROOT/"scripts/portable.py", ROOT/"scripts/export_public.sh") and name != "components.d.ts":
+            if path not in (ROOT/"scripts/portable.py", ROOT/"scripts/export_public.sh") and name != "components.d.ts":
                 yield path
     for name in (".pnpm/lock.yaml", "@slidev/cli/package.json"):
         path = ROOT / "node_modules" / name
@@ -124,53 +202,213 @@ def audit(site):
                 parser.check(url)
 
 
-def launchers(dest, go):
-    if not shutil.which(go):
-        raise SystemExit("构建原生启动器需要 Go 1.25+，请设置 SLIDEV_GO 或将 go 加入 PATH。")
-    for name, (system, arch) in TARGETS.items():
-        env = dict(os.environ, GOOS=system, GOARCH=arch, CGO_ENABLED="0", GOTOOLCHAIN="local")
-        platform_src = GO_PLATFORM_SRCS["windows" if system == "windows" else "unix"]
-        subprocess.run([go, "build", "-trimpath", "-ldflags=-s -w", "-o", dest/name, GO_SRC, platform_src],
-                       check=True, env=env)
-    (dest/"start-linux-mac.sh").write_text("""#!/usr/bin/env bash
-set -eu
-cd "$(dirname "$0")"
-case "$(uname -s)-$(uname -m)" in
-  Darwin-arm64) app=macOS-AppleSilicon ;;
-  Darwin-x86_64) app=macOS-Intel ;;
-  Linux-x86_64) app=Linux-x64 ;;
-  *) app=unsupported ;;
-esac
-if [[ -x "./$app" ]] && "./$app" "$@"; then exit 0; fi
-echo "Fallback: open http://127.0.0.1:4173/ after the server starts."
-exec python3 -m http.server 4173 --bind 127.0.0.1 --directory site
-""")
-    (dest/"start-linux-mac.sh").chmod(0o755)
-    (dest/"start-windows.bat").write_text(r"""@echo off
-setlocal DisableDelayedExpansion
-pushd "%~dp0" || exit /b 1
-"Windows.exe"
-if not errorlevel 1 exit /b 0
-echo Fallback: open http://127.0.0.1:4173/ after the server starts.
-py -3 -m http.server 4173 --bind 127.0.0.1 --directory site
-if errorlevel 1 python -m http.server 4173 --bind 127.0.0.1 --directory site
-if errorlevel 1 pause
-popd
-""".replace("\n","\r\n"))
-    (dest/"README.txt").write_text("""离线演示使用说明
-请整体复制 exports 目录，保留 site 和启动器的相对位置。
-Windows x64 双击 Windows.exe。Linux x64 运行 ./Linux-x64。
-Mac 按芯片选择 macOS-AppleSilicon 或 macOS-Intel，在终端中用 ./文件名 启动。
-启动器会打开默认浏览器。若未打开，请复制窗口里的网址。放映期间保留窗口，结束时按 Ctrl+C。
-按 f 全屏，方向键或空格翻页，o 查看总览。
-若 U 盘丢失执行权限，可在允许的环境中运行 bash start-linux-mac.sh 或 start-windows.bat。
-脚本优先运行原生程序，后备方案需要已安装 Python 3.7+，默认端口 4173。
-程序未签名。若设备策略不允许启动，直接打开上一级的 PDF。不要双击 site/index.html。
-""")
+PORTABLE_FONT_SPECS = (
+    # (css family, weight, style, candidate paths, fc-match pattern, cjk_only)
+    ("Noto Sans", "400", "normal",
+     ("/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",),
+     "Noto Sans:style=Regular", False),
+    ("Noto Sans", "400", "italic",
+     ("/usr/share/fonts/truetype/noto/NotoSans-Italic.ttf",),
+     "Noto Sans:style=Italic", False),
+    ("Noto Sans", "700", "normal",
+     ("/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",),
+     "Noto Sans:style=Bold", False),
+    ("Noto Sans", "700", "italic",
+     ("/usr/share/fonts/truetype/noto/NotoSans-BoldItalic.ttf",),
+     "Noto Sans:style=Bold Italic", False),
+    ("Noto Sans Mono", "400", "normal",
+     ("/usr/share/fonts/truetype/noto/NotoSansMono-Regular.ttf",),
+     "Noto Sans Mono:style=Regular", False),
+    ("Noto Sans Mono", "700", "normal",
+     ("/usr/share/fonts/truetype/noto/NotoSansMono-Bold.ttf",),
+     "Noto Sans Mono:style=Bold", False),
+    ("Noto Sans CJK SC", "400", "normal",
+     ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",),
+     "Noto Sans CJK SC:style=Regular", True),
+    ("Noto Sans CJK SC", "500", "normal",
+     ("/usr/share/fonts/opentype/noto/NotoSansCJK-Medium.ttc",),
+     "Noto Sans CJK SC:style=Medium", True),
+    ("Noto Sans CJK SC", "700", "normal",
+     ("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",),
+     "Noto Sans CJK SC:style=Bold", True),
+)
+
+_FONT_FILE_EXTS = {".md", ".vue", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".css", ".html", ".svg"}
+_COMMON_CJK_PUNCT = "，。、；：？！“”‘’（）【】《》—…·－～×÷±≠≤≥→←↔"
 
 
-def signature(files):
-    return digest(p for p in files if p.is_file())
+def _resolve_font_path(candidates, fc_pattern):
+    for candidate in candidates:
+        path = Path(candidate)
+        if path.is_file():
+            return path
+    if shutil.which("fc-match"):
+        try:
+            out = subprocess.check_output(
+                ["fc-match", "-f", "%{family}|%{file}\n", fc_pattern],
+                text=True, errors="replace",
+            ).strip()
+            if "|" in out:
+                family, file_str = out.split("|", 1)
+                expected = fc_pattern.split(":", 1)[0].strip().lower()
+                path = Path(file_str.strip())
+                if expected in family.lower() and path.is_file():
+                    return path
+        except (OSError, subprocess.CalledProcessError):
+            pass
+    return None
+
+
+def _find_cjk_sc_index(path, tt_collection_cls):
+    if path.suffix.lower() != ".ttc":
+        return None
+    ttc = tt_collection_cls(path)
+    for i, font in enumerate(ttc.fonts):
+        name = font["name"].getDebugName(1) or ""
+        if "CJK SC" in name and "Mono" not in name:
+            return i
+    raise ValueError(f"TTC 字体中未找到 Noto Sans CJK SC: {path}")
+
+
+def _deck_is_zh(slides_path):
+    if not slides_path.is_file():
+        return False
+    head = re.split(r"(?m)^---\s*$", slides_path.read_text(encoding="utf-8", errors="ignore"), maxsplit=2)
+    return len(head) >= 3 and bool(re.search(r"""(?im)^lang:\s*['"]?zh-(?:CN|Hans)\b""", head[1]))
+
+
+def _collect_deck_chars():
+    files = set()
+    for name in ("slides.md", "global-top.vue", "global-bottom.vue", "style.css"):
+        path = ROOT / name
+        if path.is_file():
+            files.add(path)
+    for folder in ("components", "layouts", "pages", "styles", "snippets"):
+        dp = ROOT / folder
+        if dp.is_dir():
+            for path in dp.rglob("*"):
+                if path.is_file() and path.suffix.lower() in _FONT_FILE_EXTS:
+                    files.add(path)
+    for path in ROOT.iterdir():
+        if path.is_file() and path.suffix.lower() in {".ts", ".js", ".mjs"} and path.name != "vite.config.ts":
+            files.add(path)
+    slides_path = ROOT / "slides.md"
+    if slides_path.is_file():
+        for m in re.finditer(r"""(?m)^\s*src:\s*['"]?([^'"\r\n]+)['"]?\s*$""", slides_path.read_text(encoding="utf-8", errors="ignore")):
+            inc = (ROOT / m.group(1).strip()).resolve()
+            if inc.is_file() and inc.is_relative_to(ROOT.resolve()) and inc.suffix.lower() in _FONT_FILE_EXTS:
+                files.add(inc)
+    chars = {chr(i) for i in range(0x20, 0x7F)}
+    chars.update(_COMMON_CJK_PUNCT)
+    for path in sorted(files):
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        for ch in text:
+            if ord(ch) >= 0x20 and ch != "\x7f" and not ch.isspace():
+                chars.add(ch)
+    has_cjk = any("\u3000" <= ch <= "\u9fff" or "\uf900" <= ch <= "\ufaff" for ch in chars if ch not in _COMMON_CJK_PUNCT)
+    if not has_cjk and not _deck_is_zh(slides_path):
+        chars = {ch for ch in chars if ch not in _COMMON_CJK_PUNCT}
+    return "".join(sorted(chars)), has_cjk or _deck_is_zh(slides_path)
+
+
+def _subset_font_woff2(path, text, tt_font_cls, tt_collection_cls, subsetter_cls, options_cls, is_cjk):
+    font_number = _find_cjk_sc_index(path, tt_collection_cls) if is_cjk else None
+    font = tt_font_cls(path, fontNumber=font_number) if font_number is not None else tt_font_cls(path)
+    opts = options_cls()
+    opts.flavor = "woff2"
+    sub = subsetter_cls(options=opts)
+    sub.populate(text=text)
+    sub.subset(font)
+    buf = io.BytesIO()
+    font.save(buf)
+    return buf.getvalue()
+
+
+def embed_fonts_css():
+    mode = os.environ.get("SLIDEV_PORTABLE_FONTS", "auto").strip().lower()
+    if mode in ("0", "false", "no", "off"):
+        print("已跳过离线字体内嵌 (SLIDEV_PORTABLE_FONTS=0)。")
+        return ""
+    strict = mode in ("1", "true", "yes", "on", "required")
+    try:
+        import brotli  # noqa: F401
+        from fontTools.subset import Options, Subsetter
+        from fontTools.ttLib import TTCollection, TTFont
+    except ImportError as exc:
+        msg = f"未找到 fontTools/brotli，跳过离线字体子集内嵌 ({exc})。"
+        if strict:
+            raise RuntimeError(msg) from exc
+        print(msg)
+        return ""
+    text, need_cjk = _collect_deck_chars()
+    rules = []
+    total_bytes = 0
+    for family, weight, style, candidates, fc_pattern, cjk_only in PORTABLE_FONT_SPECS:
+        if cjk_only and not need_cjk:
+            continue
+        path = _resolve_font_path(candidates, fc_pattern)
+        if not path:
+            msg = f"未找到字体 {family} ({weight} {style})，跳过。"
+            if strict:
+                raise FileNotFoundError(msg)
+            print(msg)
+            continue
+        data = _subset_font_woff2(path, text, TTFont, TTCollection, Subsetter, Options, cjk_only)
+        total_bytes += len(data)
+        encoded = base64.b64encode(data).decode("ascii")
+        rules.append(
+            f"@font-face{{font-family:'{family}';font-style:{style};font-weight:{weight};"
+            f"font-display:block;src:url(data:font/woff2;base64,{encoded}) format('woff2');}}"
+        )
+    if not rules:
+        return ""
+    if need_cjk:
+        mono_stack = "'Noto Sans Mono','Noto Sans CJK SC',ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace"
+        rules.append(
+            f":root{{--slidev-code-font-family:{mono_stack};}}"
+            "html,body,#app,#page-root{font-family:'Noto Sans','Noto Sans CJK SC','Noto Sans SC',system-ui,-apple-system,sans-serif;}"
+            f"code,kbd,samp,pre,.font-mono,.slidev-layout code,.slidev-layout pre{{font-family:{mono_stack};}}"
+            ".font-serif{font-family:'KaTeX_Main','Noto Sans CJK SC',ui-serif,Georgia,Cambria,'Times New Roman',Times,serif;}"
+        )
+    else:
+        mono_stack = "'Noto Sans Mono',ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace"
+        rules.append(
+            f":root{{--slidev-code-font-family:{mono_stack};}}"
+            "html,body,#app,#page-root{font-family:'Noto Sans',system-ui,-apple-system,sans-serif;}"
+            f"code,kbd,samp,pre,.font-mono,.slidev-layout code,.slidev-layout pre{{font-family:{mono_stack};}}"
+            ".font-serif{font-family:'KaTeX_Main',ui-serif,Georgia,Cambria,'Times New Roman',Times,serif;}"
+        )
+    print(f"已内嵌子集字体: {len(rules) - 1} 个 @font-face（{len(text)} 个字符），共 {total_bytes / 1024:.1f} KiB WOFF2", flush=True)
+    return '<style id="portable-fonts">' + "".join(rules) + "</style>"
+
+
+def standalone(site, target):
+    """Inline the portable Vite build without relying on a local server or adjacent files."""
+    html = (site/"index.html").read_text()
+    html = re.sub(r'<link rel="preload" as="image"[^>]*>', '', html)
+    for tag, pattern, extension in (
+        ("style", r'<link rel="stylesheet"[^>]*href="\./(assets/[^"]+\.css)"[^>]*>', "css"),
+        ("script", r'<script type="module"[^>]*src="\./(assets/[^"]+\.js)"[^>]*></script>', "js"),
+    ):
+        match = re.search(pattern, html)
+        files = list((site/"assets").rglob("*." + extension))
+        if not match or files != [site/match[1]]:
+            raise ValueError(f"离线构建应只有一个 {extension} 入口，请检查 portable-vite.ts")
+        content = files[0].read_text()
+        if tag == "script":
+            content = STORAGE_FALLBACK + content
+        if tag == "style" and re.search(r"""url\(\s*['"]?(?!['"\s]|data:|#)""", content):
+            raise ValueError("离线样式仍引用外部文件")
+        content = re.sub(f"</{tag}", lambda m: r"<\/" + m[0][2:], content, flags=re.I)
+        opening = '<script type="module">' if tag == "script" else '<style>'
+        html = html[:match.start()] + opening + content + f"</{tag}>" + html[match.end():]
+    font_style = embed_fonts_css()
+    if font_style:
+        if "</head>" not in html:
+            raise ValueError("离线 HTML 缺少 </head> 标签")
+        html = html.replace("</head>", font_style + "</head>", 1)
+    html = html.replace('<div id="app"></div>', '<div id="app">正在加载演示。如未能打开，请用 Edge 或 Chrome 打开此文件。</div>')
+    target.write_text(html, encoding="utf-8")
 
 
 def audit_pdf_fonts(pdf):
@@ -189,51 +427,41 @@ def audit_pdf_fonts(pdf):
 
 def export(args):
     cli = slidev_command()
-    go = os.environ.get("SLIDEV_GO") or shutil.which("go") or str(Path.home()/".local/opt/slidev-go/usr/lib/go-1.26/bin/go")
+    html = OUT / (args.name + ".html")
     pdf = OUT / (args.name + ".pdf")
-    state = OUT / ".portable.json"
+    state = CACHE / "state.json"
     try:
         prev = json.loads(state.read_text())
     except (OSError, ValueError):
         prev = {}
     version = subprocess.check_output([cli[0], "--version"], text=True).strip()
-    inputs = digest(sources()) + f":{cli[0]}:{version}"
-    generator = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
-    go_key = digest(GO_SRCS) + generator
-    tools = [BUNDLE/n for n in (*TARGETS, "start-linux-mac.sh", "start-windows.bat", "README.txt")]
-    site = BUNDLE/"site"
-    def fingerprints():
-        return {"web": [inputs, generator, signature(site.rglob("*"))],
-                "pdf": [inputs, signature([pdf])], "tools": [go_key, signature(tools)]}
-    keys = fingerprints()
-    dirty = {k for k in keys if args.force or prev.get(k) != keys[k]}
-    if "pdf" not in dirty:
-        audit_pdf_fonts(pdf)
-    if not dirty:
-        print("网页、PDF 和启动器均未变化，跳过导出。")
+    fonts_mode = os.environ.get("SLIDEV_PORTABLE_FONTS", "auto").strip().lower()
+    inputs = digest(sources()) + f":{cli[0]}:{version}:fonts={fonts_mode}" + digest([Path(__file__).resolve(), VITE])
+
+    def fingerprint(path):
+        return [inputs, digest([path]) if path.is_file() else None]
+
+    requested = [html, pdf] if args.pdf else [html]
+    updates = [p for p in requested if args.force or not p.is_file() or prev.get(p.name) != fingerprint(p)]
+    if not updates:
+        print("导出文件未变化，跳过。")
         return
-    print("重新生成", sorted(dirty), flush=True)
-    stage = Path(tempfile.mkdtemp(prefix=".portable-",dir=OUT))
-    updates = []
+    print("生成", ", ".join(p.name for p in updates), flush=True)
+    stage = Path(tempfile.mkdtemp(prefix="build-", dir=CACHE))
     try:
-        if "tools" in dirty:
-            launchers(stage, go)
-            updates.extend(tools)
-        if "web" in dirty:
+        if html in updates:
             subprocess.run([*cli, "build", "--base", "./", "--router-mode", "hash",
-                            "--out", stage/"site"], check=True)
+                            "--out", stage/"site"], check=True, env=dict(os.environ, SLIDEV_PORTABLE="1"))
             audit(stage/"site")
-            updates.append(site)
-        if "pdf" in dirty:
-            cmd = [*cli, "export","--with-clicks","--output",stage/pdf.name]
-            if os.access("/usr/bin/google-chrome",os.X_OK):
-                cmd.extend(["--executable-path","/usr/bin/google-chrome"])
-            subprocess.run(cmd,check=True)
+            standalone(stage/"site", stage/html.name)
+        if pdf in updates:
+            cmd = [*cli, "export", "--with-clicks", "--output", stage/pdf.name]
+            if os.access("/usr/bin/google-chrome", os.X_OK):
+                cmd.extend(["--executable-path", "/usr/bin/google-chrome"])
+            subprocess.run(cmd, check=True)
             if not (stage/pdf.name).read_bytes().startswith(b"%PDF-"):
                 raise ValueError("PDF 无效")
             audit_pdf_fonts(stage/pdf.name)
-            updates.append(pdf)
-        BUNDLE.mkdir(exist_ok=True)
         previous = stage/"previous"
         previous.mkdir()
         changed = []
@@ -251,7 +479,8 @@ def export(args):
                 if old.exists():
                     old.rename(target)
             raise
-        state.write_text(json.dumps(fingerprints(),indent=2))
+        prev.update({p.name: fingerprint(p) for p in updates})
+        state.write_text(json.dumps(prev, indent=2))
     finally:
         recycle(stage)
 
@@ -259,11 +488,13 @@ def export(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("name", nargs="?", default=ROOT.name)
-    parser.add_argument("--force",action="store_true")
+    parser.add_argument("--pdf", action="store_true", help="额外导出带分步画面的 PDF")
+    parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
     if not args.name or Path(args.name).name != args.name:
         parser.error("请使用文件名，不要包含路径")
     OUT.mkdir(exist_ok=True)
-    with (OUT/".portable.lock").open("a") as lock:
+    CACHE.mkdir(parents=True, exist_ok=True)
+    with (CACHE/"export.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX|fcntl.LOCK_NB)
         export(args)

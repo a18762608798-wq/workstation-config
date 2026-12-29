@@ -51,9 +51,8 @@
       "openai-codex/gpt-6.2-sol",
       "llama.cpp/Qwen4-35B-A3B",
       "agnxai/gpt-6.2-sol",
-      "agnxai/claude-haiku-5-5",
-      "agnxai/claude-sonnet-5-5",
-      "agnxai/gemini-4-hydrogen"
+      "agnxai/gpt-6.3-astra",
+      "agnxai/claude-haiku-5-5"
     ]
   },
   "defaults": {

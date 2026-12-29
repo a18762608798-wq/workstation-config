@@ -10,7 +10,7 @@
       "expectations": [
         "新增规范处于草稿且不进入 ready",
         "容差被记录为阻塞问题，没有猜测数值",
-        "有科学描述、稳定约束和对应验证引用",
+        "schema 2 包含 Objective、Definition、Validation，DEF 条款有对应验证引用",
         "原有配置和无关记录被保留",
         "项目没有新增 Markdown 规范副本"
       ]

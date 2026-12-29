@@ -29,7 +29,9 @@ previous cycle. For a Beads project, check the applicable spec and style decisio
 with `scientific-experiment` before changing an accepted figure.
 
 Read `references/figure-style-spec.md` for palette sources and limits.
-Read `docs/README.md` for the project's fixed paths. Figure output stays in
+Read `docs/README.md` for the project's fixed paths. For Beads projects, iterate on appearance under
+`figs/.drafts/<work>/` with `figure-draft`. Keep exploration plots in
+`explore/<work>/`. Only adopted figures enter acceptance. Final output stays in
 `figs/<feature>/`; Chinese paper fonts and LICENSE belong in
 `assets/fonts/noto-serif-cjk/`. Local plotting fonts belong in
 `assets/fonts/times-new-roman/`: `times.ttf`, `timesbd.ttf`, `timesi.ttf`,
@@ -60,9 +62,9 @@ require plotting fonts merely to compile the manuscript.
 - Panel identifiers `(a)`, `(b)` … are `ax.text` in axes-fraction coordinates **inside** the frame corner (default upper-left `(0.035, 0.93)`, `va="top"`, `ha="left"`), colored for contrast against the panel background. Do not hand-tune their `fontsize`; `uniform_text` normalizes them with everything else.
 - Sequential data: `viridis`/`plasma`/`cividis`. Diverging with a real center: `coolwarm`/`RdBu_r` with explicit norm.
 
-### 2b. Print legibility floor (APS)
+### 2b. Print legibility floor (APS / Nature Portfolio)
 
-At the **final printed size** (single column 8.5 cm), the figure must still pass:
+At the **final printed size** (APS single column 86 mm; *Communications Physics* / Nature Portfolio 88–89 mm single column, 120–136 mm intermediate, 180–183 mm full width — see `VENUE_PRINT_WIDTHS` in `scripts/figure_style.py`), the figure must still pass:
 
 | Item | Floor | Where it lives |
 |---|---|---|

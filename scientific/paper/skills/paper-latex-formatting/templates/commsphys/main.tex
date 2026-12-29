@@ -1,0 +1,124 @@
+% Communications Physics Article, local review template
+% From docs/paper/ run latexmk -pdf -bibtex main.tex
+% https://www.nature.com/commsphys/submit/formatting-guidelines
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=25mm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+
+% Figure products follow docs/README.md and remain in figs/<feature>/.
+% Compile from docs/paper/ and use explicit ../../figs/<feature>/... paths.
+% Both language versions reference the same files; no local figure copy is needed.
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{authblk}
+\usepackage{xcolor}
+
+% Number citations in square brackets in order of appearance.
+% `naturemag.bst` ships with TeX Live; switch to `sn-nature` if using sn-jnl.cls.
+\usepackage{lineno}
+\renewcommand{\linenumberfont}{\normalfont\tiny\color{gray}}
+\usepackage[numbers,square,sort&compress]{natbib}
+
+\usepackage[
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue,
+  bookmarksnumbered=true
+]{hyperref}
+
+\renewcommand\Affilfont{\normalsize}
+
+% Concise, descriptive title (<= 15 words recommended; avoid jargon/acronyms).
+\title{}
+
+% For optional double-blind peer review, replace author/affil blocks with
+% anonymous placeholders and verify with `latex_checker.py --venue commsphys --check-anon`.
+\author[1,*]{First Author}
+\author[1,2]{Second Author}
+\affil[1]{Department, Institution, City, Postal Code, Country}
+\affil[2]{Department, Institution, City, Postal Code, Country}
+\affil[*]{Corresponding author: email@institution.edu}
+
+\date{}
+
+\begin{document}
+
+\maketitle
+\linenumbers
+
+% Unreferenced single-paragraph abstract (150–250 words):
+% broad context -> specific gap -> main finding ("Here we...") -> physical impact.
+\begin{abstract}
+\normalsize
+\end{abstract}
+
+\section*{Introduction}
+% End with a short summary of the main findings and conclusions.
+
+\section*{Results}
+% Use concise topical subheadings.
+\subsection*{First main finding}
+
+% Compact figure at a local preview width of 88 mm.
+% \begin{figure}[htbp]
+%   \centering
+%   \includegraphics[width=88mm]{../../figs/<feature>/<figure>.pdf}
+%   \caption{\textbf{Short descriptive title.} Description of panel \textbf{a},
+%   panel \textbf{b}, error bars, and sample sizes.}
+%   \label{fig:fig1}
+% \end{figure}
+
+% Wide figure at the review text width.
+% \begin{figure}[htbp]
+%   \centering
+%   \includegraphics[width=\textwidth]{../../figs/<feature>/<wide_figure>.pdf}
+%   \caption{\textbf{Short descriptive title.} Description of panels \textbf{a}--\textbf{d}.}
+%   \label{fig:fig2}
+% \end{figure}
+
+% Tables: concise caption above the table; keep combined figures + tables <= 10.
+% \begin{table}[htbp]
+%   \centering
+%   \caption{\textbf{Short table title.} Notes and units.}
+%   \label{tab:tab1}
+%   \begin{tabular}{lcc}
+%     \toprule
+%     Quantity & Value & Unit \\
+%     \midrule
+%     \bottomrule
+%   \end{tabular}
+% \end{table}
+
+\section*{Discussion}
+% Interpret physical implications, compare with prior work, and state scope/limitations.
+
+\section*{Methods}
+% Methods may also follow Introduction. Include details for replication.
+\subsection*{Theoretical model or experimental setup}
+% Keep this subsection for work involving statistical analyses.
+\subsection*{Statistical Analyses}
+
+\section*{Data availability}
+% Mandatory statement: specify repository links/DOIs or availability conditions.
+
+\section*{Code availability}
+% Required when custom code/algorithms are central to the findings (e.g., GitHub/Zenodo DOI).
+
+% BibTeX database: docs/paper/references.bib
+% For final production upload, inline the generated `.bbl` here if required.
+\bibliographystyle{naturemag}
+\bibliography{references}
+
+\section*{Acknowledgements}
+% Funding sources, grants, and non-author assistance (UK spelling: Acknowledgements).
+
+\section*{Author contributions}
+% Specify each author's concrete contributions (initials or full names).
+
+\section*{Competing interests}
+% Obtain the declaration from all authors before filling this in.
+
+\end{document}

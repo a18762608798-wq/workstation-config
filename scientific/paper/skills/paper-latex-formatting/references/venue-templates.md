@@ -12,6 +12,7 @@
 | CVPR/ICCV | 8 | 2 | cvpr.sty | Yes | Yes |
 | ICBINB | 4 | 2 | icbinb.sty | Yes | Yes |
 | PRA | flexible | 2 (reprint default; preprint only for review drafts) | revtex4-2.cls | No | apsrev4-2.bst auto |
+| CommsPhys | ~5,000 words excluding Methods, ~10 display items | 1 in local review template | article.cls + naturemag.bst (or sn-jnl.cls) | Optional (double-blind opt-in) | naturemag.bst / sn-nature.bst |
 | arXiv | ∞ | 1 | article.cls | No | N/A |
 
 ## Shipped Templates
@@ -33,6 +34,23 @@
   the fonts. Do not depend on an installed CJK family name or root-level OTFs.
   The `revtex4-2.cls` class and `apsrev4-2.bst` style ship with TeX Live,
   no download needed (`kpsewhich revtex4-2.cls` to verify).
+- `templates/commsphys/main.tex` — *Communications Physics* (Nature Portfolio)
+  manuscript template using standard TeX Live `article.cls` + `authblk` +
+  `natbib` (`[numbers,square,sort&compress]`) + `naturemag.bst` (compiles out of the box
+  with zero external proprietary downloads; see `references/commsphys-notes.md`
+  if a project opts into Springer Nature's downloadable `sn-jnl.cls`).
+  Copy to `docs/paper/main.tex`, pair with `docs/paper/references.bib` and
+  `../../figs/<feature>/...`; uses the local 12 pt line-numbered review layout
+  (Abstract → Introduction → Results → Discussion → Methods →
+  Data/Code availability → References → Acknowledgements → Author contributions
+  → Competing interests). Methods may also follow Introduction. See the
+  [journal guide](https://www.nature.com/commsphys/submit/formatting-guidelines)
+  for alternatives and use the supplementary templates for a separate PDF.
+- `templates/commsphys/main-zh.tex` — Chinese twin of the above
+  (`article` + `xeCJK`, file-based Noto Serif CJK SC in
+  `assets/fonts/noto-serif-cjk/`). Copy to `docs/paper/main-zh.tex`, shares
+  `references.bib` and `figs/<feature>/` with the English version; compile from
+  `docs/paper/` with `latexmk -xelatex -bibtex main-zh.tex`.
 - Other venues above are spec rows only (page/column/style checklist);
   their `.sty` files are NOT bundled — supply the venue file yourself.
 

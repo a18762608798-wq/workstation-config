@@ -31,7 +31,7 @@ description: 撰写或修改论文的 Abstract、Introduction、理论背景、M
 - 不设自我限制句配额；结果更新时核对摘要、引言、结论和图注中的旧表述。
 - 按需读取 references/section-tips.md，不强制每段加计划注释。
 - Related Work 读取 references/related-work-prompts.md，按主题比较方法、结论与本文位置。
-- PRA/APS 稿件按需读取 ../paper-latex-formatting/references/pra-writing-style.md。
+- PRA/APS 稿件按需读取 ../paper-latex-formatting/references/pra-writing-style.md；Communications Physics / Nature Portfolio 稿件按需读取 ../paper-latex-formatting/references/commsphys-writing-style.md。
 - 使用 references/refinement-prompts.md 做准确性和简洁性检查。
 - 文献核验后即可在写作中绑定引用；修改了被引用陈述的范围时，重新检查支撑关系。
 - 缺失数据或未核验理论明确留待办或暂缓相关段落；允许继续处理不依赖该缺件的内容。

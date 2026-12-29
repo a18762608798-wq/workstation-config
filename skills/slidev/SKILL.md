@@ -3,7 +3,7 @@ name: slidev
 disable-model-invocation: true
 description: >-
   Create, style, present, and export web-based slidedecks using Slidev with Markdown, Vue components,
-  LaTeX/KaTeX math, custom 3D transitions, and cross-platform offline classroom export bundles (exports/).
+  LaTeX/KaTeX math, custom 3D transitions, and single-file offline HTML presentations (exports/).
   ONLY invoke when the user explicitly requests the `slidev` skill (e.g., `/slidev` or asking to use
   Slidev guidelines); do not load or trigger automatically for general tasks.
 ---
@@ -19,7 +19,7 @@ Web-based slides maker built on Vite, Vue, and Markdown.
 - Interactive demos (Monaco editor, runnable code)
 - Mathematical equations (LaTeX) or diagrams (Mermaid, PlantUML)
 - Record presentations with presenter notes
-- Export to PDF, PPTX, or host as SPA
+- Preview edits live, export interactive HTML when the deck is finished, or host an SPA
 - Code walkthroughs for developer talks or workshops
 
 ## Start with the target deck
@@ -29,7 +29,7 @@ Web-based slides maker built on Vite, Vue, and Markdown.
 3. Locate the package that owns the task. Several decks may share one manifest, lockfile, CLI and exporter. Inspect `packageManager`, lockfiles (`bun.lock` or `bun.lockb`, `pnpm-lock.yaml`, `package-lock.json`, `yarn.lock`) and actual script definitions. Follow the project's runtime and install procedure. Resolve conflicting signals before installing anything.
 4. Run the selected script from its owning directory, for example `bun run <script>`, `pnpm run <script>`, `npm run <script>` or `yarn run <script>`. Confirm which deck it selects and whether it publishes. For local checks, keep outputs away from live site directories. Verify the expected entry, preview URL or generated files.
 5. For a new deck, follow the workspace's existing layout. Only scaffold a separate package for an independent project. Keep a single package manager and use the local CLI. Commands in references illustrate syntax and must be adapted to the project.
-6. After every slide edit, proactively present the updated deck according to the current session environment (local desktop vs. SSH/remote), unless the user only asked for a static build/export or explicitly opted out of previewing. See [Proactive presentation workflow](#proactive-presentation-workflow-local-ssh--pnpm).
+6. After editing a deck, use its [live web preview](#live-web-preview-during-editing). Regenerate the offline HTML when the user indicates the deck is finished or requests an export. See [Export workflow](#export-workflow).
 
 ## Basic Syntax
 
@@ -69,7 +69,7 @@ Presenter notes go here
 | CLI Commands | Dev, build, export, theme commands | [core-cli](references/core-cli.md) |
 | Components | Built-in Vue components | [core-components](references/core-components.md) |
 | Layouts | Built-in slide layouts | [core-layouts](references/core-layouts.md) |
-| Exporting | PDF, PPTX, PNG export options | [core-exporting](references/core-exporting.md) |
+| Exporting | Single-file HTML and optional PDF | [core-exporting](references/core-exporting.md) |
 | Hosting | Build and deploy to various platforms | [core-hosting](references/core-hosting.md) |
 | Global Context | $nav, $slidev, composables API | [core-global-context](references/core-global-context.md) |
 
@@ -142,25 +142,18 @@ Presenter notes go here
 | Remote control | `slidev --remote` | [presenter-remote](references/presenter-remote.md) |
 | Ruby text | `notesAutoRuby:` | [presenter-notes-ruby](references/presenter-notes-ruby.md) |
 
-#### Proactive presentation workflow (Local, SSH & pnpm)
+#### Live web preview during editing
 
-After finishing edits to a deck, proactively launch or verify a live presentation server for the user based on the current environment:
+Use the deck's live web preview during editing, including over SSH. For an export-only request, go straight to the exporter.
 
-1. **Detect environment and existing server**:
-   - Check whether a dev/preview server for this deck is already listening. If Vite HMR already serves the updated deck (and no config/entry restart is needed), confirm it is up and return the URL instead of spawning duplicate instances.
-   - Distinguish **local desktop** (interactive GUI with `DISPLAY` or `WAYLAND_DISPLAY` and no SSH-only constraint) from **SSH / headless** (`SSH_CONNECTION`, `SSH_CLIENT`, or `SSH_TTY` set, or no GUI display).
-2. **Local desktop presentation**:
-   - Start with the project's owning package manager (e.g., `pnpm run dev`, `pnpm exec slidev --open`, `bun run dev`, or the workspace's deck-specific script) so the browser opens locally, and share `http://localhost:<port>/`.
-3. **SSH / remote presentation**:
-   - **Never rely on `--open`** over headless SSH (`xdg-open` will fail or hang). Pass `--no-open` or invoke the local CLI without `--open`.
-   - **For `pnpm` projects**: use `pnpm run dev -- --no-open --port 3030` or invoke `pnpm exec slidev slides.md --no-open --port 3030` directly (prefer `pnpm exec slidev` whenever `package.json` hardcodes `--open` or wraps chained shell commands that interfere with forwarded flags). Apply the same pattern for `bun` / `npm` / `yarn` workspaces.
-   - **Loopback + SSH port forwarding (default safe choice)**: omit `--remote` so Slidev listens on localhost, run it in the background, verify the actual listening port (Slidev increments if `3030` is busy), and give the user `ssh -L <port>:127.0.0.1:<port> <host>` together with `http://localhost:<port>/`.
-   - **Direct remote / LAN / Tailscale access**: pass `--remote` (or `--remote=<password>` to protect presenter controls; optionally `--bind <ip>`, which applies in `--remote` mode) with `--no-open`, run as a background/daemon process (or in `tmux` when run manually), and report the reachable URL (`http://<host>:<port>/` and `/presenter`). Avoid unprotected `--remote` on untrusted networks.
-   - Keep live preview isolated from production/hub publish directories unless the user asks to publish. See [presenter-remote](references/presenter-remote.md) and [core-cli](references/core-cli.md).
+1. **Shared Dell workspace.** Use the existing [8101 catalog](https://dell-precision-7875-tower.taila2e529.ts.net:8101/) and its `/preview/<deck>/` links on both the workstation and authorized tailnet devices. The `slidev-previews.service` boot service discovers decks and manages their processes. From the workspace root, use `bash scripts/preview.sh <deck>` to check the URL once when needed. The user opens the link in a browser. Ordinary saves update the existing page through Vite HMR.
+2. **Other workspaces.** Reuse the documented preview URL first. Start a missing service with the project's documented command. In a remote session, keep it bound to loopback with browser auto-open disabled and follow the project's documented browser access route. See [remote preview setup](references/presenter-remote.md#live-preview-over-ssh).
+
+Give the user the complete clickable URL. Keep using it across edit rounds. For the shared Dell workspace, service troubleshooting is documented in the [project runbook](/srv/projects/shared/slidev/docs/dev/migration-and-gate.md#22-本机-systemd-用户服务). Static builds and offline exports are separate operations.
 
 ### Simplified Chinese decks
 
-Set top-level `lang: zh-CN` in the opening headmatter. Include `Noto Sans CJK SC` in the deck’s font stack and check the installed family with `fc-match "Noto Sans CJK SC"`. Verify the exported PDF with `pdffonts` and inspect Chinese glyphs in the rendered title and body. See [PDF font checks](references/core-exporting.md#simplified-chinese-pdf-checks).
+Set top-level `lang: zh-CN` in the opening headmatter. Include `Noto Sans CJK SC` in the deck’s font stack and check the installed family with `fc-match "Noto Sans CJK SC"`. During single-file offline HTML export, `portable.py` automatically subsets and inlines `Noto Sans` (Regular/Italic/Bold/BoldItalic), `Noto Sans Mono` (Regular/Bold), and for Chinese decks `Noto Sans CJK SC` (Regular/Medium/Bold) as WOFF2 data URIs when system `fontTools` + `brotli` are available (override with `SLIDEV_PORTABLE_FONTS=0` or `=1`). When PDF is requested, verify the exported PDF with `pdffonts` and inspect Chinese glyphs in the rendered title and body. See [PDF font checks](references/core-exporting.md#simplified-chinese-pdf-checks).
 
 ### Export & Build
 
@@ -173,11 +166,13 @@ Set top-level `lang: zh-CN` in the opening headmatter. Include `Noto Sans CJK SC
 | OG image | `seoMeta.ogImage` or `og-image.png` | [build-og-image](references/build-og-image.md) |
 | SEO tags | `seoMeta:` | [build-seo-meta](references/build-seo-meta.md) |
 
-**Export workflow**
+#### Export workflow
 
-- Use the project's existing export entry point. Check its Playwright dependency, browser configuration, output paths and cache behavior before changing dependencies.
-- For offline presentations, verify the complete web bundle, launchers and PDF fallback. Check fonts and interactive assets with networking disabled. Generate PPTX only on request.
-- For a standalone deck without an exporter, see [offline bundle setup](references/core-exporting.md#offline-classroom-bundle-exports). Keep shared exporter code at workspace level.
+- Run the project's export entry point when the user indicates the deck is finished or explicitly requests an export. If the deck appears ready and their intent is unclear, ask whether to export now. Use live preview for intermediate edits.
+- Verify and link the updated `exports/<deck>.html`. Keep caches, temporary assets and locks outside the delivery directory. Publish the hosted site only on request.
+- Only when the user requests PDF, add `--pdf` to the portable exporter and check the resulting click steps and fonts. Do not generate PPTX, presentation archives, launcher binaries, playback scripts or duplicate exports.
+- For Windows, deliver a [self-contained interactive file](references/core-exporting.md#windows-playback-guide) that opens directly in Edge or Chrome. Verify it offline in isolation. Never require the presenter to run commands, start a server, enter a loopback address or change security settings.
+- For a standalone deck without an exporter, see [single-file export setup](references/core-exporting.md#standalone-template). Keep shared exporter code at workspace level.
 
 ### Editor & Tools
 

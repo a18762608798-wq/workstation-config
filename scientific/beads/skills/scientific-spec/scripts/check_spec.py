@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 
-CLAUSE = r"(?:BND|DEP|PRE|POST|INV|VAL|OQ)-[0-9]{3,}"
+CLAUSE = r"(?:DEF|BND|DEP|PRE|POST|INV|VAL|OQ)-[0-9]{3,}"
 DEFINITION = re.compile(
     r"^\s*[-*+]\s+\x60?(?P<id>" + CLAUSE + r")\x60?(?=\s|[:：])(?P<body>.*)$"
 )
@@ -18,7 +18,13 @@ REFERENCE = re.compile(
     r"(?P<id>" + CLAUSE + r")(?![A-Za-z0-9_-])"
 )
 STATES = {"spec_draft", "spec_confirmed", "spec_superseded"}
-TARGET_KINDS = {"BND", "DEP", "PRE", "POST", "INV"}
+TARGET_KINDS = {"DEF", "BND", "DEP", "PRE", "POST", "INV"}
+
+
+COMMON = {"Objective", "Validation"}
+LEGACY = COMMON | {"Scientific Description", "Specification Contract",
+                   "Computation Definition", "Outputs", "Boundary"}
+COMPACT = COMMON | {"Definition"}
 
 
 def without_fences(text):
@@ -86,10 +92,31 @@ def check(records, historical=False, strict=False):
         if record.get("status") not in STATES:
             report(errors, "wrong_status", rid, "规范未使用独立的规范生命周期状态。")
         metadata = record.get("metadata", {})
-        if not historical:
-            value = metadata.get("scientific_spec_schema") if isinstance(metadata, dict) else None
-            if type(value) is not int or value != 1:
-                report(errors, "wrong_schema", rid, "需要整数 metadata.scientific_spec_schema=1。")
+        value = metadata.get("scientific_spec_schema") if isinstance(metadata, dict) else None
+        headings = {}
+        sections = {}
+        current = None
+        for number, line in enumerate(text.splitlines(), 1):
+            heading = re.match(r"^(#{1,6})\s+(.+?)\s*$", line)
+            if heading:
+                title = heading[2]
+                headings.setdefault(title, []).append(number)
+                if title in COMPACT or len(heading[1]) == 1:
+                    current = title
+            elif line.strip():
+                sections[number] = current
+        if historical and value is None:
+            value = 2 if "Definition" in headings and "Specification Contract" not in headings else 1
+        if type(value) is not int or value not in (1, 2):
+            report(errors, "wrong_schema", rid, "需要整数 metadata.scientific_spec_schema=1 或 2。")
+        compact = value == 2
+        for title in sorted(COMPACT if compact else LEGACY):
+            if title not in headings:
+                report(incomplete, "missing_section", rid, f"缺少 {title} 章节。")
+            elif compact and len(headings[title]) != 1:
+                report(errors, "duplicate_section", rid, f"重复章节 {title}。")
+        if compact and "Objective" not in sections.values():
+            report(incomplete, "empty_objective", rid, "Objective 缺少目标。")
         if record.get("acceptance_criteria"):
             report(errors, "split_contract", rid, "另有 acceptance_criteria；应先核对旧存储约定，不能遗漏或静默迁移。")
         # Ignore legitimate nested braces inside math when looking for template tokens.
@@ -99,6 +126,13 @@ def check(records, historical=False, strict=False):
         for cid, entries in local.items():
             if len(entries) > 1:
                 report(errors, "duplicate_clause", rid, f"{cid} 被重复定义。", entries[1]["line"])
+            if compact and not cid.startswith("OQ-"):
+                entry = entries[0]
+                section = "Validation" if cid.startswith("VAL-") else "Definition"
+                if sections.get(entry["line"]) != section:
+                    report(errors, "wrong_section", rid, f"{cid} 应位于 {section}。", entry["line"])
+                if not entry["body"].strip(" ：:\t"):
+                    report(incomplete, "empty_clause", rid, f"{cid} 缺少内容。", entry["line"])
             if cid.startswith("OQ-") and re.search(r"\[blocking\]", entries[0]["body"]):
                 report(incomplete, "blocking_question", rid, f"{cid} 尚未解决。", entries[0]["line"])
         normative = {cid for cid in local if cid.split("-")[0] in TARGET_KINDS}
@@ -138,7 +172,10 @@ def check(records, historical=False, strict=False):
         for vid in validations:
             entry = local[vid][0]
             marker = re.search(r"\bverifies\b", entry["body"])
-            targets_text = re.split(r"[:：]", entry["body"][marker.end():], 1)[0] if marker else ""
+            parts = re.split(r"[:：]", entry["body"][marker.end():], maxsplit=1) if marker else []
+            targets_text = parts[0] if parts else ""
+            if compact and (len(parts) != 2 or not parts[1].strip()):
+                report(incomplete, "empty_validation", rid, f"{vid} 缺少验证方法。", entry["line"])
             targets = list(REFERENCE.finditer(targets_text))
             if not targets:
                 report(errors, "missing_verifies", rid, f"{vid} 缺少 verifies 及明确约束引用。", entry["line"])
@@ -151,7 +188,7 @@ def check(records, historical=False, strict=False):
                 if target and target[0] == rid:
                     covered.add(target[1])
         for cid in sorted(local):
-            if cid.startswith(("PRE-", "POST-", "INV-")) and cid not in covered:
+            if cid.startswith(("DEF-", "PRE-", "POST-", "INV-")) and cid not in covered:
                 report(incomplete, "uncovered_constraint", rid, f"{cid} 尚无本记录内明确的 VAL 覆盖。")
         check_math(text, rid, errors)
 

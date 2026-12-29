@@ -1,48 +1,21 @@
-# Scientific Description
+# Objective
 
-## Objective
+{{科学问题与适用范围}}
 
-{{科学问题与本规范的目标}}
+# Definition
 
-## Computation Definition
+- DEF-001: {{模型、输入、初态和边界条件}}
+- DEF-002: {{实验过程、参数、随机性及必要的数值条件}}
+- DEF-003: {{观测量、输出、比较口径和可判定的误差标准}}
 
-{{模型、输入、初始和边界条件、参数及必要实验过程；已精确定义的条件引用 Contract ID}}
+# Validation
 
-## Outputs
+- VAL-001 verifies DEF-001, DEF-002, DEF-003: {{核对方法、范围及证据要求}}
 
-{{观测量、结果和数据产品的科学含义}}
+# References
 
-## References
+{{按需列出资料和适用范围，无引用时删除}}
 
-{{按需引用模型笔记、数据来源或其他 Beads 规范；无引用时删去本节}}
+# Open Questions
 
-## Open Questions
-
-- OQ-001 [blocking]: {{无法确定且影响科学语义的问题；没有问题时删去本节}}
-
-# Specification Contract
-
-## Boundary
-
-- BND-001: {{本次实验或计算的范围}}
-- DEP-001: {{按需定义科学依赖；不适用时删去}}
-
-## Notation
-
-{{按需定义本规范特有符号；无必要时删去本节}}
-
-## Preconditions
-
-- PRE-001: {{按需定义合法计算开始前的条件；不适用时删去本节}}
-
-## Postconditions
-
-- POST-001: {{一次成功计算应产生的结果条件}}
-
-## Invariants
-
-- INV-001: {{按需定义计算中需保持的性质；不适用时删去本节}}
-
-## Validation
-
-- VAL-001 verifies POST-001: {{验证方法、适用范围与证据要求；还验证其他约束时补充其 ID}}
+- OQ-001 [blocking]: {{影响科学定义的待决问题，无问题时删除}}

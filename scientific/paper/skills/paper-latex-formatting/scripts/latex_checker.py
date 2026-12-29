@@ -28,6 +28,7 @@ VENUE_LIMITS = {
     "cvpr": {"pages": 8, "columns": 2, "anonymous": True},
     "icbinb": {"pages": 4, "columns": 2, "anonymous": True},
     "pra": {"pages": None, "columns": 2, "anonymous": False},
+    "commsphys": {"pages": None, "columns": 1, "anonymous": False},
     "arxiv": {"pages": None, "columns": None, "anonymous": False},
 }
 
@@ -91,6 +92,24 @@ def estimate_word_count(tex_content: str) -> int:
     return len(words)
 
 
+def estimate_article_words(tex: str) -> int | None:
+    """Estimate English narrative length independently of Methods placement."""
+    parts = re.split(r"\\section\*?\{([^{}]+)\}", tex)
+    body = []
+    for heading, content in zip(parts[1::2], parts[2::2]):
+        if heading.strip().lower() in {
+            "introduction", "results", "discussion", "results and discussion",
+            "conclusion", "conclusions",
+        }:
+            body.append(re.split(r"\\(?:bibliography(?:style)?|end\{document\})", content)[0])
+    if not body:
+        return None
+    text = "\n".join(body)
+    text = re.sub(r"\\begin\{(figure\*?|table\*?)\}.*?\\end\{\1\}", "", text, flags=re.S)
+    text = re.sub(r"\\(?:label|cite\w*|eqref|ref)\{[^}]*\}", "", text)
+    return estimate_word_count(text)
+
+
 def check_anonymization(tex_content: str) -> list[str]:
     """Check for anonymization violations."""
     issues = []
@@ -131,7 +150,7 @@ def check_required_sections(tex_content: str, venue: str | None = None) -> tuple
     sections = re.findall(r"\\section\*?\{([^}]+)\}", tex_content)
     section_names_lower = [s.lower().strip() for s in sections]
 
-    has_abstract = bool(re.search(r"\\begin\{abstract\}", tex_content))
+    has_abstract = bool(re.search(r"\\begin\{abstract\}|\\abstract\{", tex_content))
 
     missing_required = []
     if not has_abstract and not any(k in s for s in section_names_lower for k in ("abstract", "摘要")):
@@ -141,7 +160,19 @@ def check_required_sections(tex_content: str, venue: str | None = None) -> tuple
         missing_required.append("Introduction")
 
     missing_expected = []
-    if venue not in ("pra",):
+    if venue == "commsphys":
+        cp_expected = [
+            ("Results", ("result", "结果")),
+            ("Discussion", ("discussion", "讨论")),
+            ("Methods (except purely theoretical work)", ("method", "方法")),
+            ("Data availability", ("data availability", "数据可用性")),
+            ("Author contributions", ("author contribution", "作者贡献")),
+            ("Competing interests", ("competing interest", "利益冲突")),
+        ]
+        for label, keys in cp_expected:
+            if not any(k in s for s in section_names_lower for k in keys):
+                missing_expected.append(label)
+    elif venue not in ("pra",):
         for expected in EXPECTED_SECTIONS:
             if expected == "abstract":
                 if not has_abstract:
@@ -268,6 +299,33 @@ def main():
     print(f"  Figures: {fig_count}")
     print(f"  Tables: {table_count}")
     print(f"  Equations: {eq_count}")
+    if args.venue == "commsphys":
+        # These are style recommendations, not hard submission limits.
+        if re.search(r"\\documentclass\[[^]]*\b(?:10|11)pt\b", uncommented):
+            print("  Note: use at least 12 pt text for review")
+        if not re.search(r"\\(?:line|runningline|pagewiseline)numbers\b", uncommented):
+            print("  Note: verify that the review PDF includes line numbers")
+        if re.search(r"\\usepackage\[[^]]*\bsuper\b[^]]*\]\{natbib\}", uncommented):
+            print("  Note: use square numeric citations for review")
+        if not re.search(r"\\subsection\*?\{(?:Statistical Analyses|统计分析)\}", uncommented):
+            print("  Note: include Statistical Analyses in Methods if statistics are used")
+        main_words = estimate_article_words(uncommented)
+        if main_words is not None:
+            print(f"  Main narrative words (est., excluding Methods and floats): {main_words} (guide ~5000)")
+        display_items = fig_count + table_count
+        if display_items > 10:
+            print(f"  Note: {display_items} display items (Communications Physics recommends <= 10)")
+        abs_match = re.search(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", uncommented, flags=re.DOTALL)
+        if abs_match:
+            abstract = abs_match.group(1)
+            if re.search(r"\\cite\w*\b", abstract):
+                print("  Abstract contains citations, remove them for Communications Physics")
+                issues_total += 1
+            if not re.search(r"[\u3400-\u9fff]", abstract):
+                abs_words = estimate_word_count(abstract)
+                print(f"  Abstract words (est.): {abs_words} (recommended 150–250)")
+                if not 150 <= abs_words <= 250:
+                    print("  Note: abstract outside the recommended word range")
     print()
 
     if issues_total == 0:

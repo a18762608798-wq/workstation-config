@@ -143,8 +143,8 @@ Beads 的底层存储是 **Dolt**（一个具备 Git 风格分支、提交与合
 
 原先分别写在 spec、plan 和 tasks 文档中的科学定义、实验任务与验收记录，在本项目中由下列三个技能管理。计算、绘图和论文技能的选用方法见[科研技能总览](../../README.md)。
 
-1. **[scientific-spec](../skills/scientific-spec/SKILL.md)**：用 `spec` 类型 + `description` 保存唯一规范正文，用 `lint.sections.spec` 做结构校验，用 `spec_draft` / `spec_confirmed` / `spec_superseded` 控制状态，用 Dolt commit 固定已确认版本。
-2. **[scientific-experiment](../skills/scientific-experiment/SKILL.md)**：用 `product` 条目记录大纲中的 `Dxx` / `Sxx` 数据需求，用 Formula `pour` 出实验工作图，并自动复用共享输入的验收任务；验收通过后用 `publish` 写入验证报告路径、哈希与产物清单；随时用 `map` 动态生成映射报告，不再手工维护 `experiment-map.md`。
+1. **[scientific-spec](../skills/scientific-spec/SKILL.md)**：用 `spec` 类型 + `description` 保存唯一规范正文，用 `lint.sections.spec` 检查共有标题，按规范版本用 check_spec.py 核对结构，用 `spec_draft` / `spec_confirmed` / `spec_superseded` 控制状态，用 Dolt commit 固定已确认版本。
+2. **[scientific-experiment](../skills/scientific-experiment/SKILL.md)**：用 explore 保存选型过程，product 登记独立产品，可用 Dxx/Sxx 或自然名称。普通实验使用 task，图件草稿使用 figure-draft。复杂对照可通过 pour 复用输入与组织依赖；验收通过后用 `publish` 写入验证报告路径、哈希与产物清单；随时用 `map` 动态生成映射报告，不再手工维护 `experiment-map.md`。
 3. **[scientific-study](../skills/scientific-study/SKILL.md)**：用上层 Formula 统筹实验分支与论文写作分支，让多个 Agent 从 `bd --readonly ready` 并行认领独立任务，在稿件需要实验数据时直接从产品验收记录反查产物路径及当时的 `SPEC_ID@DOLT_COMMIT`。
 
 ---

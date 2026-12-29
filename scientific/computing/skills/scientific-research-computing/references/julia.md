@@ -64,7 +64,11 @@ Use concrete field types in performance-sensitive structs. Avoid abstractly type
 - keep hot code inside functions;
 - avoid changing untyped globals in performance-critical paths;
 - benchmark representative workloads before complex optimization;
-- inspect allocations when they matter;
+- inspect allocations (`@allocated`) on hot kernels when they matter;
+- in `Threads.@threads` loops, avoid capturing reassigned outer local variables that trigger hidden `Core.Box` heap boxing—extract the threaded step into a helper function with explicit arguments;
+- cap Julia `--threads` (`JULIA_NUM_THREADS`) at the physical core count rather than SMT/hyperthreaded logical cores, as oversubscribing SMT threads often degrades barrier-heavy numerical loops;
+- use `JULIA_EXCLUSIVE=1` only per-command when running a single exclusive multithreaded job on the machine—never set it globally or combine it with multi-process (`Distributed`) / shared-node runs;
+- when using multi-process parallelism, set single-process BLAS threads to `1` (`BLAS.set_num_threads(1)` / `OPENBLAS_NUM_THREADS=1`) to avoid thread oversubscription;
 - preallocate or mutate where evidence shows a benefit;
 - keep numerical types generic when useful (`Float32`, `Float64`, `BigFloat`, dual numbers, etc.) unless the method truly requires one type.
 

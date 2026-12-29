@@ -1,0 +1,44 @@
+% Communications Physics Article, local review template
+% From docs/paper/ run latexmk -pdf supplementary.tex
+% https://www.nature.com/commsphys/submit/formatting-guidelines
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=25mm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+
+% Figure products follow docs/README.md and remain in figs/<feature>/.
+% Compile from docs/paper/ and use explicit ../../figs/<feature>/... paths.
+% Both language versions reference the same files; no local figure copy is needed.
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{authblk}
+\usepackage{xcolor}
+
+% Number citations in square brackets in order of appearance.
+% `naturemag.bst` ships with TeX Live; switch to `sn-nature` if using sn-jnl.cls.
+
+\usepackage[numbers,square,sort&compress]{natbib}
+
+\usepackage[
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue,
+  bookmarksnumbered=true
+]{hyperref}
+
+% Match the article title and list every author on page one.
+\title{Supplementary Information\\[1ex]\large Manuscript title}
+\author{First Author, Second Author}
+\date{}
+\begin{document}
+\maketitle
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\theequation}{S\arabic{equation}}
+% Insert supplementary figures, then small tables, then notes.
+\section*{Supplementary Note 1}
+% \bibliographystyle{naturemag}
+% \bibliography{references}
+\end{document}

@@ -1,6 +1,6 @@
 ---
 name: paper-latex-formatting
-description: Handle LaTeX formatting, templates, and styling for academic papers. Set up journal/conference templates (PRA, ICML, ICLR, NeurIPS, AAAI, ACL), fix formatting issues, manage packages, and ensure venue-specific compliance. Use when the user needs to set up a paper template, fix LaTeX formatting, or prepare for submission.
+description: Handle LaTeX formatting, templates, and styling for academic papers. Set up journal/conference templates (PRA, Communications Physics, ICML, ICLR, NeurIPS, AAAI, ACL), fix formatting issues, manage packages, and ensure venue-specific compliance. Use when the user needs to set up a paper template, fix LaTeX formatting, or prepare for submission.
 ---
 
 # LaTeX Formatting
@@ -42,6 +42,7 @@ or `python3` for stdlib-only scripts).
 ### Pre-submission format checker
 ```bash
 python3 .agents/skills/paper-latex-formatting/scripts/latex_checker.py docs/paper/main.tex --venue pra
+python3 .agents/skills/paper-latex-formatting/scripts/latex_checker.py docs/paper/main.tex --venue commsphys
 python3 .agents/skills/paper-latex-formatting/scripts/latex_checker.py docs/paper/main.tex --venue neurips --check-anon
 ```
 
@@ -79,6 +80,9 @@ Runs checks then applies clean_latex.py fixes, writing to `main_fixed.tex`.
 - PRA class options, front matter order, citations, floats, length rules: `references/pra-notes.md` (from the official REVTeX 4.2 Author's Guide)
 - PRA language and argument moves (abstract/intro wording, voice, hedging, equation/figure sentences): `references/pra-writing-style.md` (distilled from 15 PRA quantum papers 2021–2026 in `tmp-pra-style` + APS style guides)
 - PRA figure placement (width planning, float rules, stuck floats): `references/pra-figures.md` (Author's Guide + APS contributor info; mechanics in `paper-figure-layout`)
+- Communications Physics (Nature Portfolio) Article structure, statistical analyses, declarations and supplementary PDF: `references/commsphys-notes.md`
+- Communications Physics multidisciplinary physics voice, Nature-style Abstract/Intro/Results/Discussion/Methods moves: `references/commsphys-writing-style.md`
+- Communications Physics artwork, panel letters, legends and separate figure files: `references/commsphys-figures.md`
 
 ## Action: `setup`
 Create `docs/paper/` and main.tex for the specified venue. Use the template

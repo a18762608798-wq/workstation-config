@@ -234,10 +234,19 @@ def effective_min_text_pt(fig, target_width_mm):
 
 
 # Printed widths of the REVTeX two-column layout (measured from the built PDF):
-# single column 245 pt, full text width 508 pt. Journal captions are 9 pt.
+# single column 245 pt (~86 mm), full text width 508 pt (~179 mm). Journal captions are 9 pt.
 PRINT_COL_PT = 245.0
 PRINT_TEXT_PT = 508.0
 CAPTION_PT = 9.0
+
+# Venue printed width reference table (1 mm = 72 / 25.4 pt ≈ 2.83465 pt).
+# Pass `VENUE_PRINT_WIDTHS["commsphys"]["col_pt"]` (or `"full_pt"`) into `font_pt_for(...)`.
+VENUE_PRINT_WIDTHS = {
+    "pra": {"col_mm": 86.0, "full_mm": 179.0, "col_pt": PRINT_COL_PT, "full_pt": PRINT_TEXT_PT},
+    "aps": {"col_mm": 86.0, "full_mm": 179.0, "col_pt": PRINT_COL_PT, "full_pt": PRINT_TEXT_PT},
+    "commsphys": {"col_mm": 88.0, "mid_mm": 120.0, "full_mm": 180.0, "col_pt": 249.45, "mid_pt": 340.16, "full_pt": 510.24},
+    "nature": {"col_mm": 88.0, "mid_mm": 120.0, "full_mm": 180.0, "col_pt": 249.45, "mid_pt": 340.16, "full_pt": 510.24},
+}
 
 
 def font_pt_for(fig, printed_width_pt, target_pt=CAPTION_PT):

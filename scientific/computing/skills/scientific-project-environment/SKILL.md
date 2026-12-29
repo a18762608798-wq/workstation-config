@@ -43,6 +43,8 @@ julia --project=<project-root> --startup-file=no \
 
 不要使用全局 Julia environment。
 
+多线程计算时按物理核数设置 `--threads`（或 `JULIA_NUM_THREADS`），避免直接拉满超线程逻辑核数导致屏障同步退化。仅在独占整机运行单个大型多线程任务时在命令前临时加 `JULIA_EXCLUSIVE=1`，不写入全局环境，也不用于多进程或多人共享并发场景。使用多进程并行时，将单进程 BLAS 线程数设为 `1`（`OPENBLAS_NUM_THREADS=1` / `BLAS.set_num_threads(1)`）。
+
 ## Python
 
 项目 Python 由 CondaPkg 管理。

@@ -12,7 +12,7 @@ The skill covers the following topics.
 - **Diagrams** - Mermaid, PlantUML, LaTeX math
 - **Layouts** - Built-in layouts, slots, global layers
 - **Presenter Mode** - Recording, timer, remote access
-- **Exporting** - PDF, PPTX, PNG, SPA hosting
+- **Exporting** - Single-file interactive HTML by default, optional PDF on request, SPA hosting
 
 ## Usage
 
