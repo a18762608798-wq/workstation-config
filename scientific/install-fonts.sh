@@ -14,7 +14,10 @@ if [[ ! -d "$PROJECT_ROOT" ]]; then
     exit 1
 fi
 PROJECT_ROOT="$(CDPATH='' cd -- "$PROJECT_ROOT" && pwd)"
-PLOT_FILES=(computing/assets/fonts/times-new-roman/{times.ttf,timesbd.ttf,timesi.ttf,timesbi.ttf,README.md})
+PLOT_FILES=(
+    computing/assets/fonts/times-new-roman/{times.ttf,timesbd.ttf,timesi.ttf,timesbi.ttf,README.md}
+    computing/assets/fonts/stix/{STIXGeneral.ttf,STIXGeneralItalic.ttf,STIXGeneralBol.ttf,STIXGeneralBolIta.ttf,STIXNonUniIta.ttf,LICENSE_STIX}
+)
 PAPER_FILES=(paper/assets/fonts/noto-serif-cjk/{NotoSerifCJKsc-Regular.otf,NotoSerifCJKsc-Bold.otf,LICENSE})
 case "$2" in
     plot) FILES=("${PLOT_FILES[@]}") ;;

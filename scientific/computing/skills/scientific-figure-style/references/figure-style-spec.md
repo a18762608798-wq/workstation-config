@@ -1,6 +1,6 @@
 # Figure Style Spec (style-only, no journal layout)
 
-Source of truth for palette, fonts, lines, axes, export.
+Source of truth for palette, fonts, lines, axes, and export in Julia `CairoMakie` (`FigureStyle.jl`, run with `/usr/local/bin/julia-img plot`).
 No column widths, no captions, no REVTeX. Size is caller-controlled.
 
 ## 1. Palette: data semantics first
@@ -20,118 +20,52 @@ No column widths, no captions, no REVTeX. Size is caller-controlled.
 - **Many categories (up to 9):** Paul Tol muted
   `#CC6677 #332288 #DDCC77 #117733 #88CCEE #882255 #44AA99 #999933 #AA4499`.
   Source: SRON/EPS/TN/09-002 issue 3.2. Do not interpolate qualitative palettes.
-- **Sequential:** `viridis` / `plasma` / `cividis`. **Diverging with a real center:**
-  `coolwarm` / `RdBu_r` with explicit norm. Never `jet` / `rainbow` / `turbo`.
+- **Sequential:** `:viridis` / `:plasma` / `:cividis` (or white-to-color single-hue gradient matching a category).
+  **Diverging with a real center:** `:coolwarm` / `Reverse(:RdBu)` / `cgrad([blue, :white, red])` with explicit `colorrange`.
+  Never `:jet` / `:rainbow` / `:turbo`.
 - Palette alone is not accessibility. Every series gets color **plus**
   linestyle or marker. Red-vs-green as sole contrast is forbidden.
 
 ## 2. Fonts and text
 
-- One serif family per figure set: `Times New Roman, STIXGeneral, DejaVu Serif`
-  (serif stack compatible with the paper). Times New Roman is the formal
-  plotting target. User-supplied local fonts live in `assets/fonts/times-new-roman/`
-  as `times.ttf`, `timesbd.ttf`, `timesi.ttf`, `timesbi.ttf`; the helper registers
-  these four faces per process and prefers them over same-name system fonts.
-  No OS installation is required. Discovery is helper-relative; `font_dir=...`
-  is an optional explicit override. Incomplete local assets or wrong families
-  must fail rather than silently change font. With no local directory, generic
-  projects retain the legacy system fallback.
-  Before formal export call the helper, then verify every face's resolved path
-  with `fallback_to_default=False`; disclose preview-only fallback.
-- Project paths follow `docs/README.md`: figures in `figs/<feature>/`,
-  CJK paper fonts plus LICENSE in `assets/fonts/noto-serif-cjk/`, local plotting
-  fonts with original licensing notes in `assets/fonts/times-new-roman/`.
-  The computing and paper sources each provide their own `assets/fonts/` directory.
-  Use `bash /opt/workstation-config/scientific/install-fonts.sh <project-root> plot`
-  for Times New Roman and its licensing notes. The `paper` option installs
-  the CJK manuscript fonts and their separate LICENSE.
-- Drawn sizes (`font.size=13`, labels 15pt, titles 16pt, ticks 13pt,
-  legend 14pt) are **placeholders only**. The final printed text is uniform:
-  after all drawing call `uniform_text(fig, font_pt_for(fig, printed_width_pt))`
-  (`PRINT_COL_PT` = single column, `PRINT_TEXT_PT` = full width,
-  `CAPTION_PT = 9.0`) so every text object prints at caption size 9 pt.
-  Never hand-tune individual `fontsize=` for the final size.
-- Panel identifiers `(a)`, `(b)` … are `ax.text` in axes-fraction coordinates
-  **inside** the frame corner (default upper-left `(0.035, 0.93)`,
-  `va="top"`, `ha="left"`), colored for contrast against the panel
-  background; `uniform_text` normalizes their size.
-- Effective size shrinks with the canvas:
-  `effective_pt = drawn_pt × target_width_mm / drawn_width_mm`.
-  At the 86 mm single column a 163 mm canvas scales by 0.53 (13 pt ticks →
-  6.9 pt, too small) while a 107 mm canvas scales by 0.80 (13 pt → 10.4 pt).
-  Draw single-column figures at ~107 mm; keep the 163 mm default for
-  full-width figures only. `effective_min_text_pt(fig, target_width_mm)`
-  returns the smallest rendered text size and is the check to run before
-  export.
-- `pdf.fonttype=42`, `ps.fonttype=42`, `svg.fonttype=none`
-  (editable text; appearance depends on installed fonts).
-- Numbers: `0.2` not `.2`, decimal point on baseline, same decimals per axis.
-- `axes.unicode_minus=False` so minus signs render correctly.
-- Mathtext (built-in, no system LaTeX): wrap math in `$...$` with a raw
-  string, e.g. `r"$a_1$"`, `r"$\alpha > \beta$"`. Bare `a_1` renders
-  literally and is forbidden. Units stay outside math:
-  `r"$a_1$ (ms)"`. `text.usetex` stays `False`; full LaTeX is out of scope.
-  Math font is `stix` to match the serif stack and actual helper settings.
+- **Text font (non-math):** local `Times New Roman` (`assets/fonts/times-new-roman/{times,timesbd,timesi,timesbi}.ttf`),
+  discovered relative to `FigureStyle.jl` with workstation fallback to
+  `/opt/workstation-config/scientific/computing/assets/fonts/times-new-roman/`.
+- **Math font:** local `STIXGeneral` (`assets/fonts/stix/{STIXGeneral,STIXGeneralItalic,STIXGeneralBol,STIXGeneralBolIta,STIXNonUniIta}.ttf`,
+  SIL OFL 1.1), bound to `MathTeXEngine` by `configure_times_math!()` so every math symbol, italic Greek letter,
+  `\mathcal{A..Z}` (via `STIXNonUniIta.ttf` PUA `0xE22D..0xE246`), accent (`\hat`, `\tilde`), and delimiter `(`, `)`
+  matches the Times serif stack with **zero `NewCMMath` leakage** (verify with `pdffonts`).
+- **Uniform printed size:** canvas `size = (w_pt, h_pt)` is specified in points (`1 in = 72 pt`).
+  Compute `fs = font_pt_for(w_pt, printed_width_pt)` (targeting `CAPTION_PT = 9.0` at final printed width, floor `8 pt`),
+  and pass `fontsize = fs` to `set_figure_style!`. All text elements — ticks, axis labels, titles, colorbar labels,
+  legends, and panel tags — inherit `fs`.
+- **Math labels:** use `L"..."` (`LaTeXStrings`) for pure math; use Makie `rich(L"...", " (ms)")` for mixed math + text/units.
+  Bare `a_1` is forbidden. Use `\hat` / `\tilde` rather than `\widehat` / `\widetilde` (unsupported in `MathTeXEngine 0.6`).
 
 ## 3. Lines, markers, axes
 
-- Curves 1.8pt, axes/ticks 1.0pt. APS floor is 0.5pt; grid off by default.
-- Markers: `markersize=6`, `markeredgewidth=0.8` (APS: point diameter >= 1 mm).
-- Ticks: outward, `major.size=4.0`, `major.width=1.0`.
-  Default auto locators are thinned to at most `max_ticks=5` (4 bins) inside
-  `finalize_figure`; explicit locators are preserved.
-- Ranges: derive limits from all plotted data including error bars; add a
-  small margin and never clip data to place a tick on the frame. Do not
-  combine auto limits with a filtered subset of an auto locator's ticks.
-- Padding is per-axis and symmetric: x limits need only half a
-  marker/cap width beyond the data, while y limits must contain the full
-  error bar. Do not create one-sided x padding for a y-error bar; an
-  asymmetric blank strip at one end is a defect.
-- Tick step: use one readable decimal step per axis
-  (`0.5, 1, 1.5, 2, 2.5, 5 × 10^n`). Ordinary line/error-bar panels normally
-  use 4–5 ticks and never more than 5; the 3-tick rule below is specific to
-  small heatmap panels.
-- Shared quantities: panels with the same quantity on a comparable scale
-  share limits and tick positions, including across rows of a comparison.
-  Suppress only redundant axis labels; keep tick values when the numeric
-  scale differs. Different-scale panels in one row may keep separate limits
-  but should use the same tick count when a clean step exists.
-- Signed quantities centered near zero use symmetric limits and a common
-  integer step (`-2, -1, 0, 1, 2`) rather than an asymmetric range whose
-  ticks stop short of the data.
-- Decimal formatting is uniform within an axis, including zero (`0.0` when
-  the axis uses one decimal).
-- Explicit locators are not thinned by `finalize_figure`; if ticks are set by
-  hand, enforce the 4–5 tick budget and the common step explicitly.
+- Curves `1.8 pt`, axes/ticks `1.0 pt`. APS floor is `0.5 pt`; grids off by default.
+- Markers: `markersize >= 6` (set explicitly on data `scatter!`; keep global `Scatter.strokewidth = 0.0` so `errorbars!` whisker caps do not acquire unwanted black strokes).
+- Ticks: outward by default (`tick_direction = :out`; `:in` allowed when a project convention uses inward ticks), `ticksize = 4.0`, `tickwidth = 1.0`.
+- Ranges: derive limits from all plotted data including error bars; add a small margin and never clip data to force a tick onto the frame.
+- Padding is per-axis and symmetric: x limits need only half a marker/cap width beyond the data, while y limits must contain the full error bar.
+- Tick step: use one readable decimal step per axis (`1, 1.5, 2, 2.5, 3, 5 × 10^n`) via `linear_y_ticks`, with 4–5 ticks (never >5) on ordinary panels.
+- Shared quantities: panels with the same quantity on a comparable scale share limits and tick positions. Suppress only redundant axis labels; keep tick values when the numeric scale differs.
+- Signed quantities centered near zero use symmetric limits and a common step (`-2, -1, 0, 1, 2`).
+- Decimal formatting is uniform within an axis (`fmt_ticks`), including zero (`0.0` when the axis uses one decimal).
 - Heatmap ticks by printed width:
   - standalone single-column heatmap (≈86 mm): **5 ticks per axis**;
-  - one panel of a 2×2 block (≈41 mm each): **3 ticks per axis**, at
-    min / mid / max (`0, 0.5, 1`; `-3, 0, 3`).
-  The **colorbar uses the same count** as the axes (5 or 3) and the same
-  size floor; never give the colorbar more ticks than the coordinate axes.
-  Reducing tick count is the correct response to a cramped panel; shrinking
-  the font is not (`uniform_text` keeps the printed size at 9 pt regardless).
-- Heatmaps: cell-edge convention. A heatmap value is a bin, not a point:
-  compute edges with `cell_edges(centers, lo=..., hi=...)` (interior edges at
-  midpoints, outer edges pinned to the plotted range), draw with
-  `pcolormesh(edges_x, edges_y, C, shading="flat")`, and set the axis limits
-  to that same range. Endpoint ticks then sit on the frame corners and no
-  half-cell is clipped. Mixing `shading="nearest"`/`"auto"` with endpoint
-  ticks is the defect this rule exists to prevent.
-- Spines: all four on (closed box), 1.0pt. No half-open frames.
-- OO API: `fig, ax = plt.subplots()`. One Axes = one panel.
+  - one panel of a 2×2 block (≈41 mm each): **3 ticks per axis**, at min / mid / max (`0, 0.5, 1`; `-3, 0, 3`).
+  The **colorbar uses the same count** as the axes (5 or 3) and the same `fs`. Pass `Float64.(Float32.(cbticks))` for endpoint ticks so Makie's `Float32` `colorrange` never drops boundary ticks.
+- Heatmaps: cell-edge convention. Compute edges with `cell_edges(centers; lo=..., hi=...)`, draw with `heatmap!(ax, edges_x, edges_y, Z; colorrange=..., rasterize=4)`, and set `limits = (lo_x, hi_x, lo_y, hi_y)` to that exact range so endpoint ticks land on frame corners with no half-cell clipping.
+- Spines: all four on (closed box), `1.0 pt`. No half-open frames.
 - Axis labels carry units in parentheses: `t (ms)`, `R (10^3 Ω)`.
-- Legend: frameless (`frameon=False`, no box), default **inside** the axes at a
-  `loc` that avoids data. When every inside spot covers data (multi-panel
-  shared series), use one shared figure-level legend **below the axes in a
-  single row** (`fig.legend(..., loc="lower center", ncol=<n series>)`) and
-  reserve bottom margin with `fig.subplots_adjust(bottom=...)`. Figure-level
-  legends are normalized by `uniform_text` like everything else.
-- Default image cmap is `viridis`.
+- Legend: frameless (`framevisible = false`), default **inside** the axes where no data is covered. For multi-panel shared series, use one figure-level horizontal `Legend(fig[end+1, :], ...; orientation = :horizontal, tellwidth = false)` below the axes.
+- Default sequential colormap is `:viridis`.
 
 ## 4. Export
 
-- Vector master `.pdf` or `.svg` for line art; `.png` 300dpi for preview.
-- `figure.dpi=100`, `savefig.dpi=300`.
-- `bbox_inches="tight"`, white background, not transparent.
+- Vector master `.pdf` (`pt_per_unit = 1.0`) for line art; `.png` 300 DPI (`px_per_unit = 300 / 72`) for preview, via `finalize_figure(fig, basepath; dpi=300)`.
+- White opaque background (`backgroundcolor = :white`).
+- Font audit: `pdffonts fig.pdf` confirms embedded `TimesNewRoman*` + `STIXGeneral*` (and zero `NewCMMath`).
 - Grayscale sanity: desaturate a copy; series still separable by style/marker.

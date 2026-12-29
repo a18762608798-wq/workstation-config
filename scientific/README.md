@@ -16,10 +16,10 @@
 
 | 技能 | 用途 |
 | --- | --- |
-| [scientific-project-environment](computing/skills/scientific-project-environment/SKILL.md) | 管理项目的 Julia 和 Python 环境 |
-| [scientific-research-computing](computing/skills/scientific-research-computing/SKILL.md) | 设计、实现和复查 Julia 数值实验 |
+| [scientific-project-environment](computing/skills/scientific-project-environment/SKILL.md) | 管理纯 Julia 计算与 `julia-img` 绘图环境（接入 `QuKit` / `QuantumToolboxAddons`，不再引入 `CondaPkg`） |
+| [scientific-research-computing](computing/skills/scientific-research-computing/SKILL.md) | 设计、实现和复查纯 Julia 数值实验与绘图脚本 |
 | [scientific-package-development](computing/skills/scientific-package-development/SKILL.md) | 开发可复用的 Julia 包和公共接口 |
-| [scientific-figure-style](computing/skills/scientific-figure-style/SKILL.md) | 管理 Matplotlib 图形与导出。分类数据默认用 Sugawa，保留 Okabe-Ito 选项和项目已有映射 |
+| [scientific-figure-style](computing/skills/scientific-figure-style/SKILL.md) | 管理 Julia `CairoMakie`（`FigureStyle.jl` + `julia-img plot`）科学绘图与矢量导出。默认 Sugawa 色板、Times New Roman + STIXGeneral 字体 |
 
 ## 论文
 
@@ -63,7 +63,7 @@ fi
 bash /opt/workstation-config/scientific/install-fonts.sh . plot
 ```
 
-- `plot` 安装 Times New Roman 四种字形及[原授权说明](computing/assets/fonts/times-new-roman/README.md)。
+- `plot` 安装 Times New Roman 四种字形（及[原授权说明](computing/assets/fonts/times-new-roman/README.md)）与 STIXGeneral / STIXNonUnicode-Italic 数学字体（及 [LICENSE_STIX](computing/assets/fonts/stix/LICENSE_STIX)）。
 - `paper` 安装 Noto Serif CJK SC 常规体、粗体和 [LICENSE](paper/assets/fonts/noto-serif-cjk/LICENSE)。
 - `all` 一次检查并安装两组。内容相同的文件会跳过，发现冲突时在复制前停止。
 

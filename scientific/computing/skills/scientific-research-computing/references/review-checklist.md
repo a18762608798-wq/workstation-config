@@ -19,7 +19,8 @@
 
 - Numerical kernels receive explicit data/options and return results.
 - CLI parsing, file paths, persistence, and plotting are outside core kernels.
-- Python does not reimplement the numerical model or solver.
+- Plotting scripts (`julia-img plot` + `FigureStyle.jl`) only read persisted results and never reimplement the numerical model or solver.
+- Built vector PDFs embed only `TimesNewRoman*` + `STIXGeneral*` (zero `NewCMMath` via `pdffonts`).
 
 ## Reproducibility
 

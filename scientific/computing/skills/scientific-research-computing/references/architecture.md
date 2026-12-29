@@ -29,9 +29,9 @@ project/
 │   ├── model.jl
 │   └── solve.jl
 ├── scripts/
-│   └── run.jl
-└── python/
-    └── plot.py
+│   ├── FigureStyle.jl
+│   ├── run.jl
+│   └── plot.jl
 ```
 
 The script owns orchestration; the source files own reusable calculations.
@@ -58,11 +58,12 @@ project/
 │       └── run.jl
 ├── test/
 │   └── runtests.jl
-├── python/
-│   ├── plot_baseline.py
-│   └── plot_convergence.py
+├── scripts/
+│   ├── FigureStyle.jl
+│   ├── plot_baseline.jl
+│   └── plot_convergence.jl
 ├── results/
-└── figures/
+└── figs/
 ```
 
 Keep experiment configuration near experiment orchestration, not embedded deep inside the solver.
@@ -99,7 +100,7 @@ configuration/input
   -> solve/optimize/time-step
   -> diagnostics
   -> persisted numerical results
-  -> Python figure scripts
+  -> Julia figure scripts (`julia-img plot`)
 ```
 
 A kernel should not need to know where the repository root is or where figures are saved.
