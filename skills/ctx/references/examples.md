@@ -17,9 +17,11 @@ ctx read app.log --lines 250:260
 ctx ls src && ctx rg -n 'fn run' src
 ctx read src/main.rs --symbol run --deps 1
 ctx read src/main.rs --lines 100:120
+ctx outline src/Model.jl
+ctx read src/Model.jl --symbol Model.energy --deps 1
 ```
 
-同文件依赖按名称静态匹配，跨文件调用需另行搜索。系统版语法树支持 Python、JS/JSX、TS/TSX 和 Rust，其他 UTF-8 文件可按行读取。
+同文件依赖按名称静态匹配，跨文件调用需另行搜索。系统版语法树支持 Python、JS/JSX、TS/TSX、Rust 和 Julia，其他 UTF-8 文件可按行读取。
 
 ## Git 和缓存
 
@@ -43,7 +45,7 @@ find src -type f | sort | ctx filter --bytes 2048
 
 ## 统计
 
-`ctx stats --days 7 --commands` 按上海自然日查看本账号。净减已扣除关联展开，可能为负。管道仅记 filter，未包装命令不计。token 估算不能直接换算为实际账单。可用 `CTX_NO_STATS=1` 停记，原文缓存独立生效。
+`ctx stats --days 7 --commands` 按上海自然日查看本账号。净减已扣除关联展开，可能为负。完整和精准展开率分别按缓存 ID 去重，两项会重叠。关注负收益、分位耗时、超限和缓存剩余量。默认轻量估算或分段抽样，评测时可在被测命令前加 `CTX_TOKEN_MODE=exact` 进行完整分词。超过 64 MiB 仅按前段估算。管道仅记 filter，未包装命令不计。token 估算不能直接换算为实际账单。可用 `CTX_NO_STATS=1` 停记，原文缓存独立生效。
 
 ## 批量编辑
 
