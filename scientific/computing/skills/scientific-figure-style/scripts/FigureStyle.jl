@@ -249,6 +249,7 @@ function figure_theme(;
 
     Theme(
         fontsize = fs,
+        figure_padding = (8, 8, 6, 6),
         fonts = (;
             regular     = faces.regular,
             bold        = faces.bold,
