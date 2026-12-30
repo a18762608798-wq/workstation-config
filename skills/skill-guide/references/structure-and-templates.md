@@ -55,11 +55,11 @@ example-tool/
 
 1. **格式与权限**：解析 YAML frontmatter，核对目录名与 `name` 一致；确认普通 `.md`/配置文件为 `0644`（非 `0755`），目录为 `0755`。
 2. **链接与引用**：逐个检查 `references/*` 与跨 skill 相对链接和锚点是否存在；若重命名或退役公共技能，同步检查：
-   - `/opt/workstation-config/rules/AGENTS.common.md` 与 `~dell/.omp/agent/AGENTS.local.md`
+   - `/opt/workstation-config/rules/AGENTS.common.md` 与 `~dell/.agents/AGENTS.local.md`
    - `/opt/workstation-config/skills/` 与 `scientific/` 内的相对链接与 `--cwd`/脚本路径
    - `/opt/workstation-config/README.md` 及相关共享项目文档
 3. **脚本测试**：若包含脚本，在隔离临时目录用样例输入分别验证成功和失败路径。
-4. **发现与触发**：在目标客户端刷新或新开会话确认名称与路径；分别用“适用请求”和“容易误触的不适用请求”验证边界。工作站已为 Antigravity 配置个人和公共扫描目录，OMP 支持顶层技能目录软链；若某客户端未自动发现，可直接指定 `SKILL.md` 路径要求读取。
+4. **发现与触发**：在目标客户端刷新或新开会话确认名称与路径；分别用“适用请求”和“容易误触的不适用请求”验证边界。工作站已为 Antigravity 配置个人和公共扫描目录；若某客户端未自动发现，可直接指定 `SKILL.md` 路径要求读取。
 
 ## 4. 全机同步与安全边界
 

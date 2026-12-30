@@ -23,16 +23,6 @@
           "binaryPath": "/usr/local/bin/agy"
         }
       },
-      "omp": {
-        "driver": "acpRegistry",
-        "displayName": "OMP",
-        "enabled": true,
-        "config": {
-          "source": "local",
-          "commandPath": "{HOME}/.t3/bin/omp-acp-gamma",
-          "commandArgs": ["acp"]
-        }
-      },
       "codex-agnxai": {
         "driver": "codex",
         "displayName": "Codex (AgnxAI)",
@@ -92,35 +82,6 @@
           "gemini-helium"
         ]
       },
-      "omp": {
-        "hiddenModels": [
-          "openai-codex/gpt-6.1-sol",
-          "openai-codex/gpt-6.1-terra",
-          "openai-codex/gpt-6-astra",
-          "openai-codex/gpt-6-sol",
-          "openai-codex/gpt-5.6-sol",
-          "openai-codex/gpt-5.6-terra",
-          "openai-codex/gpt-5.6-luna",
-          "openai-codex/gpt-6.2-astra",
-          "gpt-6.1-sol",
-          "gpt-6.1-terra",
-          "gpt-6-astra",
-          "gpt-6-sol",
-          "gpt-5.6-sol",
-          "gpt-5.6-terra",
-          "gpt-5.6-luna",
-          "gpt-6.2-astra",
-          "openai-codex/gpt-6-luna",
-          "gpt-6-luna"
-        ],
-        "modelOrder": [
-          "openai-codex/gpt-6.2-sol",
-          "gpt-6.2-sol",
-          "agnxai/gpt-6.2-sol",
-          "agnxai/gpt-6.3-astra",
-          "agnxai/claude-haiku-5-5"
-        ]
-      },
       "codex-agnxai": {
         "hiddenModels": [],
         "modelOrder": [
@@ -135,7 +96,10 @@
       "instanceId": "antigravity",
       "model": "gemini-helium",
       "options": [
-        { "id": "thought_level", "value": "medium" }
+        {
+          "id": "thought_level",
+          "value": "medium"
+        }
       ]
     }
   }
