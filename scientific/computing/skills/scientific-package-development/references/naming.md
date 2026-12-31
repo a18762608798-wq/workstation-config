@@ -48,6 +48,8 @@ Use longer semantic names when the module/package context does not make a short 
 
 Use `!` for mutation.
 
+Avoid broad public names such as `process_data` and `run_pipeline` unless they describe established domain operations.
+
 ## Internal helpers
 
 Private helper names may be more implementation-specific but should still be readable. Do not export a helper simply because it has a nice name.

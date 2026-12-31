@@ -13,6 +13,8 @@
 - Files are not wrapped in modules merely because they exist.
 - No generic framework or abstract hierarchy exists without a stable semantic need.
 - Domain structs represent meaningful data/state rather than software management roles.
+- Code targets current dependency versions and modern architecture directly, without backward-compatibility shims for older libraries, legacy scripts, or historical Beads records.
+- Compute-heavy entry points with verified GPU speedup use CUDA weak detection and default to GPU-first (`device = :auto`, falling back cleanly to CPU when CUDA is unavailable or below the profitable size threshold) rather than hard-defaulting to CPU for portability.
 - Threaded hot kernels avoid captured-variable `Core.Box` allocations (verified with `@allocated`) and cap `--threads` at physical core count rather than SMT logical threads.
 
 ## Data flow

@@ -2,7 +2,7 @@
 
 Source: `auguide4-2` in the REVTeX 4.2 distribution
 (local: `/usr/share/texlive/texmf-dist/doc/latex/revtex/auguide/`).
-Template: `templates/pra/main.tex`.
+Template: `assets/templates/pra/main.tex`.
 
 ## Class line
 

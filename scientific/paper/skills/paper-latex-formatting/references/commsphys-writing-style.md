@@ -120,6 +120,8 @@ paragraph with **zero citations** and minimal acronyms:
 
 - `paper-latex-formatting`: load alongside `commsphys-notes.md` whenever
   drafting or revising *Communications Physics* prose, subheadings, or captions.
-- `paper-writing-section`: combine with `references/section-tips.md` and
-  `references/writing-policy.md` (common writing policy and scientific accuracy
-  always take precedence over stylistic templates).
+- `paper-writing-section`: combine with
+  `../../paper-writing-section/references/section-tips.md` and
+  `../../paper-writing-section/references/writing-policy.md` (common writing
+  policy and scientific accuracy always take precedence over stylistic
+  templates).

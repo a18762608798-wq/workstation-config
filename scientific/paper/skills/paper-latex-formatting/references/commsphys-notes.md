@@ -37,7 +37,7 @@ with BibTeX. These are local build choices following the journal’s style sugge
 Keep equations editable. Number cited equations and use parenthesised references.
 Check bibliographic metadata and preprint identifiers in the compiled PDF.
 
-Copy the applicable files from templates/commsphys/ into docs/paper/. Build there
+Copy the applicable files from assets/templates/commsphys/ into docs/paper/. Build there
 with `latexmk -pdf -bibtex main.tex` and `latexmk -xelatex -bibtex main-zh.tex`.
 The Chinese reading copy uses project fonts in assets/fonts/noto-serif-cjk/.
 Keep figure paths and the shared references.bib relative to the paper directory.

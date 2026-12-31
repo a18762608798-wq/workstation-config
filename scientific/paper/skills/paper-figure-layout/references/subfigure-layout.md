@@ -33,20 +33,18 @@ Provides `\subfloat` command. Less recommended for new documents.
 \begin{figure}[htbp]
   \centering
   \begin{subfigure}[b]{0.45\textwidth}
-    \centering
-    \includegraphics[width=\filename]{fig1.pdf}
-    \caption{First subcaption}
-    \label{fig:1a}
-  \end.filename}
+    \includegraphics[width=\textwidth]{figure1.pdf}
+    \caption{First figure}
+    \label{fig:first}
+  \end{subfigure}
   \hfill
   \begin{subfigure}[b]{0.45\textwidth}
-    \centering
-    \includegraphics[width=\filename]{fig2.pdf}
-    \caption{Second subcaption}
-    \label{fig:1b}
-  \end{bmatrix}
-  \caption{Main caption for both}
-  \label{fig:1}
+    \includegraphics[width=\textwidth]{figure2.pdf}
+    \caption{Second figure}
+    \label{fig:second}
+  \end{subfigure}
+  \caption{Main caption for both figures}
+  \label{fig:both}
 \end{figure}
 ```
 
@@ -83,30 +81,30 @@ Provides `\subfloat` command. Less recommended for new documents.
 \begin{figure}[htbp]
   \centering
   \begin{subfigure}[t]{0.45\textwidth}
-    \includegraphics[width=\filename]{fig1.pdf}
+    \includegraphics[width=\textwidth]{fig1.pdf}
     \caption{Caption A}
     \label{fig:2a}
-  \end{bmatrix}
+  \end{subfigure}
   \hfill
   \begin{subfigure}[t]{0.45\textwidth}
-    \includegraphics[width=\filename]{fig2.pdf}
+    \includegraphics[width=\textwidth]{fig2.pdf}
     \caption{Caption B}
     \label{fig:2b}
-  \end{bmatrix}
+  \end{subfigure}
   \\
   \begin{subfigure}[t]{0.45\textwidth}
-    \includegraphics[width=\filename]{fig3.pdf}
+    \includegraphics[width=\textwidth]{fig3.pdf}
     \caption{Caption C}
     \label{fig:2c}
-  \end{bmatrix}
+  \end{subfigure}
   \hfill
   \begin{subfigure}[t]{0.45\textwidth}
-    \includegraphics[width=\filename]{fig4.pdf}
+    \includegraphics[width=\textwidth]{fig4.pdf}
     \caption{Caption D}
     \label{fig:2d}
-  \end{bmatrix}
-  \caption{Four subfigures in 2x2 grid}
-  \label{fig:2}
+  \end{subfigure}
+  \caption{Main caption for all four}
+  \label{fig:grid}
 \end{figure}
 ```
 
@@ -205,36 +203,87 @@ The `\subcaptionbox` command provides an alternative syntax:
 ```latex
 \begin{table}[htbp]
   \centering
-  \begin{subtable}[t]{0.4\textwidth}
+  \begin{subtable}[t]{0.45\textwidth}
     \centering
-    \begin{tabular}{lr}
+    \begin{tabular}{cc}
       \toprule
-      Model & Score \\
+      A & B \\
+      \midrule
+      1 & 2 \\
+      \bottomrule
+    \end{tabular}
+    \caption{First table}
+    \label{tab:first}
+  \end{subtable}
+  \hfill
+  \begin{subtable}[t]{0.45\textwidth}
+    \centering
+    \begin{tabular}{cc}
+      \toprule
+      C & D \\
+      \midrule
+      3 & 4 \\
+      \bottomrule
+    \end{tabular}
+    \caption{Second table}
+    \label{tab:second}
+  \end{subtable}
+  \caption{Main caption}
+  \label{tab:both}
+\end{table}
+```
+
+## Side-by-Side: Figure + Table
+
+### Using minipage
+
+```latex
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}[c]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figure.pdf}
+    \caption{My figure}
+    \label{fig:minipage}
+  \end{minipage}
+  \hfill
+  \begin{minipage}[c]{0.45\textwidth}
+    \centering
+    \begin{tabular}{lc}
+      \toprule
+      Method & Acc \\
       \midrule
       A & 85.2 \\
       B & 92.1 \\
       \bottomrule
     \end{tabular}
-    \caption{Dataset A}
-    \label{tab:sub:a}
-  \end{subtable}
-  \hfill
-  \begin{subtable}[t]{0.4\textwidth}
-    \centering
-    \begin{tabular}{lr}
+    \caption{My table}
+    \label{tab:minipage}
+  \end{minipage}
+  \caption{Combined figure and table}
+  \label{fig:figtab}
+\end{figure}
+```
+
+### Using subcaptionbox
+
+```latex
+\begin{figure}[htbp]
+  \centering
+  \subcaptionbox{Figure label\label{fig:subcap}}
+    {\includegraphics[width=0.45\textwidth]{figure.pdf}}
+  \qquad
+  \subcaptionbox{Table label\label{tab:subcap}}
+    {\begin{tabular}{lc}
       \toprule
-      Model & Score \\
+      A & B \\
       \midrule
-      C & 88.5 \\
-      D & 91.3 \\
+      1 & 2 \\
       \bottomrule
-    \end{tabular}
-    \caption{Dataset B}
-    \label{tab:sub:b}
-  \end{subtable}
-  \caption{Results on both datasets}
-  \label{tab:main}
-\end{table}
+    \end{tabular}}
+  \caption{Combined caption}
+  \label{fig:subcap:combined}
+\end{figure}
 ```
 
 ## Mixed Figures and Tables
@@ -265,6 +314,18 @@ The `\subcaptionbox` command provides an alternative syntax:
 
 ## Common Issues
 
+### Subfigures Not Aligned
+
+**Cause**: Different heights or missing alignment option.
+
+**Solution**: Use `[t]`, `[b]`, or `[c]` vertical alignment options on `subfigure`:
+
+```latex
+\begin{subfigure}[t]{0.45\textwidth}  % [t] = top alignment
+\begin{subfigure}[b]{0.45\textwidth}  % [b] = bottom alignment
+\begin{subfigure}[c]{0.45\textwidth}  % [c] = center alignment
+```
+
 ### Subfigures Not Same Height
 
 **Solution**: Use `\parbox` or `minipage` with fixed height:
@@ -279,16 +340,18 @@ The `\subcaptionbox` command provides an alternative syntax:
 \end{bmatrix}
 ```
 
-### Captions Not Aligned
+### Captions Not Centered / Aligned Under Subfigures
 
-**Solution**: Specify width for subfigure:
+**Cause**: Missing width specification or centering inside the subfigure.
+
+**Solution**: Specify width on `subfigure`, add `\centering`, and use `width=\textwidth` on `\includegraphics`:
 
 ```latex
 \begin{subfigure}[t]{0.45\textwidth}
   \centering
-  \includegraphics[width=\filename]{fig.pdf}
-  \caption{Caption}
-\end{bmatrix}
+  \includegraphics[width=\textwidth]{fig.pdf}
+  \caption{Caption text}
+\end{subfigure}
 ```
 
 ### Labels Not Working
@@ -325,6 +388,14 @@ The `\subcaptionbox` command provides an alternative syntax:
 \end.figure*}
 ```
 
+## Required Packages
+
+```latex
+\usepackage{subcaption}  % For subfigure/subtable
+\usepackage{booktabs}    % For professional tables (not positioning)
+\usepackage{placeins}    % For \FloatBarrier
+```
+
 ## Summary
 
 | Layout | Code Pattern |
@@ -332,5 +403,5 @@ The `\subcaptionbox` command provides an alternative syntax:
 | 2 side-by-side | `subfigure` + `\hfill` |
 | 2x2 grid | `subfigure` + `\\` + `\hfill` |
 | 1x3 row | 3 `subfigure` + `\hfill` |
-| Mixed figure+table | `subfigure` + `subtable` |
-| Cross-column | `figure*` + `subfigure` |
+| Mixed figure+table | `subfigure` + `subtable`, `minipage`, or `\subcaptionbox` |
+| Cross-column | `figure*` / `table*` + `subfigure` |

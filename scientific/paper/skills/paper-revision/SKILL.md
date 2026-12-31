@@ -6,6 +6,7 @@ description: 根据作者或审稿意见修改论文，定位受影响段落、�
 # Paper Revision
 
 先读 ../paper-writing-section/references/writing-policy.md。
+按需阅读 [修订提示与核查清单](references/revision-prompts.md)，用于意见分类及修改前后核验。
 输入可以是一条修改意见、审稿报告、当前稿件或用户指定段落。
 
 ## 工作方式

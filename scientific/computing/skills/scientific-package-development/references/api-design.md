@@ -77,6 +77,34 @@ Expose diagnostics that are scientifically meaningful and stable enough to suppo
 
 Document important error conditions at public boundaries. Prefer errors that explain which user-level invariant was violated.
 
-## Compatibility
+## Interface checklist
 
-Before changing a public API, decide whether the change can be additive or whether a deprecation bridge is appropriate. Avoid accidental breaking changes caused solely by internal refactors.
+Prefer APIs built from:
+
+- domain types with clear invariants;
+- a small set of meaningful generic functions;
+- constructors that establish valid states;
+- mutation-marked operations such as `assemble!` when mutation is part of the contract;
+- result types or ordinary Julia values that are easy to inspect and compose.
+
+Avoid exposing:
+
+- helper functions solely because another source file uses them;
+- internal storage fields as the only supported access path;
+- file names/submodules as part of the user mental model;
+- generic `Manager`, `Engine`, `Processor`, or `Handler` abstractions with no domain meaning.
+
+A source file boundary is not an API boundary.
+
+## API evolution (current-version first)
+
+Prioritize the current version and clean modern architecture over backward compatibility. When updating features, upgrading dependencies, or improving a public name, signature, return convention, or semantic:
+
+1. design the cleanest current interface directly without legacy constraints;
+2. avoid adding backward-compatibility wrappers, deprecation shims, old aliases, or multi-version branches unless the user explicitly requires an external compatibility guarantee;
+3. update known downstream callers, tests, and documentation together to match the new design;
+4. remove obsolete compatibility glue rather than accumulating historical layers.
+
+Do not promise stability for private implementation details. Keep private helpers unexported and undocumented as public API.
+
+Prefer accessor functions or clear domain operations over requiring callers to depend directly on internal fields when field layout may change.

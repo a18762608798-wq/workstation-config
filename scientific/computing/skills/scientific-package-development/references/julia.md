@@ -4,6 +4,8 @@
 
 Prefer functions and multiple dispatch for algorithmic behavior. Define generic functions around domain semantics rather than software roles.
 
+Keep generic functions broad enough to compose. Establish concrete use cases before abstracting.
+
 Do not add abstract types unless they provide a meaningful semantic family, shared operation, or downstream extension point.
 
 ## Structs
