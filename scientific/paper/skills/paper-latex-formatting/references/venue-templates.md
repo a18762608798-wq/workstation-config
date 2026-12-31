@@ -70,10 +70,11 @@ contract. The manuscript belongs in `docs/paper/`, planning files in
 pages, or root-level font copies. The Chinese template loads fonts by file path
 from `docs/paper/`. For a new Chinese template, install the two OTFs and LICENSE
 with `bash /opt/workstation-config/scientific/install-fonts.sh <project-root> paper`.
-The `plot` option (`... install-fonts.sh <project-root> plot`) supplies the
-four Times New Roman faces in `assets/fonts/times-new-roman/` for the plotting
-helper without OS installation; keep their original licensing notes separate
-from Noto's SIL OFL. Use `all` when setting up both Chinese typesetting and
+The `plot` option (`... install-fonts.sh <project-root> plot`) copies the
+four Times New Roman faces into `assets/fonts/times-new-roman/` for the plotting
+helper. From the public checkout, set `WORKSTATION_TIMES_FONT_DIR` to a directory
+with the four licensed TTF files. Keep their original licensing notes with the
+files. Use `all` when setting up both Chinese typesetting and
 figure generation. Existing embedded-font PDFs do not require plotting fonts
 just to compile the paper.
 

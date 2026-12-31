@@ -8,6 +8,7 @@ if (( $# != 2 )); then
 fi
 
 BUNDLE_ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+TIMES_FONT_DIR="${WORKSTATION_TIMES_FONT_DIR:-$BUNDLE_ROOT/computing/assets/fonts/times-new-roman}"
 PROJECT_ROOT="$1"
 if [[ ! -d "$PROJECT_ROOT" ]]; then
     printf 'Project root does not exist: %s\n' "$PROJECT_ROOT" >&2
@@ -27,8 +28,16 @@ case "$2" in
 esac
 
 # Drop the source group prefix so both families land under the project's assets/fonts/.
+SOURCES=()
 for name in "${FILES[@]}"; do
     source_file="$BUNDLE_ROOT/$name"
+    if [[ "$name" == computing/assets/fonts/times-new-roman/*.ttf ]]; then
+        source_file="$TIMES_FONT_DIR/${name##*/}"
+        if [[ ! -f "$source_file" ]]; then
+            printf 'Missing Times New Roman font: %s. Set WORKSTATION_TIMES_FONT_DIR to a directory with licensed copies of all four TTF files.\n' "$source_file" >&2
+            exit 1
+        fi
+    fi
     target_file="$PROJECT_ROOT/${name#*/}"
     if [[ ! -f "$source_file" ]]; then
         printf 'Missing skill bundle dependency: %s\n' "$source_file" >&2
@@ -40,14 +49,16 @@ for name in "${FILES[@]}"; do
             exit 1
         fi
     fi
+    SOURCES+=("$source_file")
 done
 
 copied=0
-for name in "${FILES[@]}"; do
+for index in "${!FILES[@]}"; do
+    name="${FILES[$index]}"
     target_file="$PROJECT_ROOT/${name#*/}"
     if [[ ! -e "$target_file" ]]; then
         mkdir -p -- "${target_file%/*}"
-        cp -- "$BUNDLE_ROOT/$name" "$target_file"
+        cp -- "${SOURCES[$index]}" "$target_file"
         copied=$((copied + 1))
     fi
 done

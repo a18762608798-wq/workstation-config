@@ -61,7 +61,7 @@ Read `docs/README.md` for the project's fixed paths. For Beads projects, iterate
 - Local plotting fonts belong in:
   - `assets/fonts/times-new-roman/`: `times.ttf`, `timesbd.ttf`, `timesi.ttf`, `timesbi.ttf` (regular, bold, italic, bold italic)
   - `assets/fonts/stix/`: `STIXGeneral.ttf`, `STIXGeneralItalic.ttf`, `STIXGeneralBol.ttf`, `STIXGeneralBolIta.ttf`, `STIXNonUniIta.ttf` (+ `LICENSE_STIX`)
-- For a new or migrating project, install both families via:
+- For a new or migrating project, install both families via the command below. From the public checkout, set `WORKSTATION_TIMES_FONT_DIR` to the directory holding the four licensed Times New Roman TTF files.
   ```bash
   bash /opt/workstation-config/scientific/install-fonts.sh <project-root> plot
   ```

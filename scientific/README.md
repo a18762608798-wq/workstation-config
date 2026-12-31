@@ -65,7 +65,7 @@ fi
 bash /opt/workstation-config/scientific/install-fonts.sh . plot
 ```
 
-- `plot` 安装 Times New Roman 四种字形（及[原授权说明](computing/assets/fonts/times-new-roman/README.md)）与 STIXGeneral / STIXNonUnicode-Italic 数学字体（及 [LICENSE_STIX](computing/assets/fonts/stix/LICENSE_STIX)）。
+- `plot` 安装 STIXGeneral / STIXNonUnicode-Italic 数学字体及 [LICENSE_STIX](computing/assets/fonts/stix/LICENSE_STIX)，并从本地复制 Times New Roman 四种字形。公开仓库中的绘图安装需要将 `WORKSTATION_TIMES_FONT_DIR` 设为存放四份获授权 TTF 文件的本地目录。文件名见 [Times New Roman 授权与配置说明](computing/assets/fonts/times-new-roman/README.md)。
 - `paper` 安装 Noto Serif CJK SC 常规体、粗体和 [LICENSE](paper/assets/fonts/noto-serif-cjk/LICENSE)。
 - `all` 一次检查并安装两组。内容相同的文件会跳过，发现冲突时在复制前停止。
 
