@@ -72,4 +72,4 @@ sudo ws-config-sync sync
 sudo ws-config-sync status
 ```
 
-- 公共目录属主 `dell:dell`，对 6 账号全局生效；仅放置可公开、无凭据的工作流，重要变更按 `ops-app-docs` 在 `/opt/workstation-config/docs/dev/` 记录回滚步骤。
+- 公共目录属主 `dell:dell`，对 6 账号全局生效；仅放置可公开、无凭据的工作流，重要变更按 `ops-app-docs` 更新 `/opt/workstation-config/RUNBOOK.md` 与 `CHANGELOG.md`（大架构变更单开 `docs/adr/`）。

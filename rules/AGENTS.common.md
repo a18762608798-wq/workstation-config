@@ -23,6 +23,6 @@
 * **系统级 Julia 与共享镜像**：全机统一使用系统级 `/usr/local/bin/julia`（`/opt/julia/current`），不再在个人账号下安装私有 `julia` 或 `juliaup`。常规项目计算与包开发使用原生 `julia --project=<项目根>`；如需使用预编译共享镜像消除冷启动延迟，可调用 `/usr/local/bin/julia-img <profile>`（执行 `julia-img list` 查看可用镜像与包清单；论文出图规范仍以对应项目 skill 为准）。
 * **文件删除与移动**：删除文件或目录（含临时文件）一律用 `mv` 移入回收站，避免覆盖同名内容，禁止 `rm` 或 `git rm`。非删除用途的仓库内移动、重命名，仅在 Git 元数据可写时优先用 `git mv`。受管 `shared/` 项目使用 `mv`，遵守写入门禁，不修改 `.git`。
 * **本机共享项目写入**：`/srv/projects/shared/<项目>` 由系统自动提交。已跟踪文件、可入库的新文件和 `.gitignore` 共用项目写租约。按路径授权的门禁对明确忽略或排除的未跟踪数据、日志和缓存免租约，文件权限仍生效。用 `project-lock check --path <路径>` 核对，改名检查两端。免租约的输出自行防止并发覆盖，重要数据另行备份。
-* **下载与代理**：大文件、模型权重、数据集、Git 大仓库或 `apt` 安装优先直连国内源；直连不可达时按 `mihomo-proxy` skill 执行（`7896` → `7895` → 默认 TUN/`7890`）。
+* **下载与代理**：大文件、模型权重、数据集、Git 大仓库或 `apt` 安装优先直连国内源；直连不可达时按 `mihomo-proxy` skill 执行（`7896` → 默认 TUN/`7890`；魔戒 `7895` 仅作应急备用，不纳入常规下载降级链路）。
 * **网页登录与账密**：统一使用系统级 `agent-browser`（操作与登录安全规范见 `agent-browser` skill）；禁止把网站账密或独立 Cookie/Storage 另存进 `.env`、`state.json` 或脚本源码，禁止读取或输出 `~/.agent-browser/.encryption-key` 与 `~/.agent-browser/auth/*.json` 原文。
 * **ctx 使用规范**：`rg/grep/ls/find/tree/cat`、Git 只读查询（diff/status/log/show/reflog，含 -C）及支持的测试、编译必须逐条加 `ctx`，短输出同样适用。允许组合相关命令。普通文本（含源码、配置、日志、文档）用 `ctx read 文件` 或 `ctx outline`，避免内置 Read，修改前核对原文。疑含凭据时仅提取脱敏片段，图片、PDF 等用专用工具。管道仅在阅读末端加 `| ctx filter`。敏感内容、机器解析、持续流及工具不可用或不兼容时用原生命令。预览不足先用 `ctx expand ID --grep 正则 -C 2`、`--file 路径` 或 `--lines 起:止` 补读。源码可用 `ctx read 文件 --symbol 名称 --deps 1` 定位同文件依赖。大搜索没有缓存 ID 时缩小范围，修改前按行核对当前文件。按需查 `ctx help agent` 或 `ctx` skill。
