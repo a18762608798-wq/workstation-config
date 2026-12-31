@@ -32,7 +32,7 @@
 
 - Mandatory dependencies match the package's core promise.
 - Optional ecosystems are isolated when practical.
-- GPU-accelerated kernels isolate `CUDA` via `[weakdeps]`/`[extensions]` and default `:auto` to GPU when the CUDA extension is active, `CUDA.functional()` is true, and GPU delivers a verified net speedup (falling back cleanly to CPU otherwise).
+- Verify omitted `device`, `:auto` and `:cpu` all use CPU with and without the CUDA extension. Test explicit `:gpu` against CPU and check unsupported requests fail clearly. No machine-specific performance thresholds influence library dispatch.
 - Core kernels do not depend on plotting, CLI, repository-relative paths, or experiment files.
 
 ## Testing

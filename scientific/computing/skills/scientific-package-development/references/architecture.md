@@ -116,7 +116,7 @@ Do not make Python a runtime dependency merely for plotting. Package examples ma
 
 Keep extension code localized and avoid duplicating the package's core algorithm there. The extension should normally provide integration methods/adapters for an optional ecosystem.
 
-For GPU/CUDA extensions: keep `CUDA` as a weak dependency (`[weakdeps]` + `[extensions]`) so CPU-only environments still load cleanly, but expose a clear device selector (such as `device = :auto | :gpu | :cpu`) on accelerated kernels. When GPU execution yields a verified net speedup (above transfer/launch overhead), `:auto` should detect whether the CUDA extension is loaded and `CUDA.functional()` is true to prefer GPU by default, falling back cleanly to CPU otherwise—do not force `:cpu` as the default solely for portability.
+Keep CUDA optional via `[weakdeps]` and `[extensions]`. When a kernel exposes a device selector, both an omitted device and `:auto` select CPU. Check GPU availability and supported operations for explicit `:gpu` and surface an actionable error when unavailable. Leave machine-specific speed, size and batch cutoffs to the caller. Keep correctness and resource limits inside each backend.
 
 ## Examples and experiments
 

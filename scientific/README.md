@@ -14,6 +14,8 @@
 
 ## 计算与绘图
 
+科研项目入口负责选择设备。先核对当前机器、任务规模与精度下的端到端耗时，有收益且 CUDA 可用时优先 GPU，自动选择的其余情况使用 CPU。显式指定设备时尊重调用者，记录实际选择。共享库中省略 `device`、传 `:auto` 或 `:cpu` 都走 CPU，仅显式 `:gpu` 请求 GPU。性能判据留在项目层。
+
 | 技能 | 用途 |
 | --- | --- |
 | [scientific-project-environment](computing/skills/scientific-project-environment/SKILL.md) | 管理纯 Julia 计算与 `julia-img` 绘图环境（接入 `QuKit` / `QuantumToolboxAddons`，不再引入 `CondaPkg`） |

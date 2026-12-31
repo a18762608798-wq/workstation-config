@@ -12,7 +12,7 @@ Build a reusable Julia library around the clean scientific operations its downst
 - Define one top-level module in `src/PackageName.jl`. Include implementation files in that namespace by default.
 - Use a submodule for a genuine qualified API, independently extensible subsystem, structural name conflict, or extension/loading boundary. Split files for cohesion, navigation, testing, or dependency isolation.
 - Keep CLI, repository-relative paths, plotting, and active research workflows outside core kernels. Limit mandatory dependencies to the package's core purpose and isolate optional ecosystems (e.g., `CUDA`, plotting) through package extensions (`[weakdeps]`/`[extensions]`).
-- For GPU-capable operations that provide a verified net speedup, expose an explicit device option (e.g., `device = :auto | :gpu | :cpu`) where `:auto` prefers the active CUDA extension when `CUDA.functional()` is true and falls back cleanly to CPU otherwise, rather than hard-defaulting to CPU.
+- Keep device selection predictable. Omitting `device` or passing `:auto` uses CPU even when CUDA is loaded. Only explicit `:gpu` opts in to GPU execution. Keep hardware benchmarks and workload routing in the calling project.
 - When arranging files, choosing module boundaries, or adding integrations, read [package architecture](references/architecture.md) for the package tree, entry module, dependency direction, and experiment layouts.
 
 ## Public interface and evolution
