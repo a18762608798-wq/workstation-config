@@ -14,7 +14,7 @@
 - No generic framework or abstract hierarchy exists without a stable semantic need.
 - Domain structs represent meaningful data/state rather than software management roles.
 - Code targets current dependency versions and modern architecture directly, without backward-compatibility shims for older libraries, legacy scripts, or historical Beads records.
-- Project runners resolve automatic device selection before calling a library. Check CPU fallback, explicit overrides, actual device reporting, numerical agreement and end-to-end GPU benefit for the target workload on this host.
+- Project runners prefer GPU where a functional CUDA backend is expected to help on this host. Check CPU fallback, explicit overrides, actual device reporting, and numerical agreement. Use a representative end-to-end comparison when performance evidence is inconclusive.
 - Threaded hot kernels avoid captured-variable `Core.Box` allocations (verified with `@allocated`) and cap `--threads` at physical core count rather than SMT logical threads.
 
 ## Data flow

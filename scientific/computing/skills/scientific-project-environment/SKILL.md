@@ -46,7 +46,7 @@ julia --project=<project-root> --startup-file=no -e 'using Pkg; Pkg.instantiate(
 ### 多线程、BLAS 与 GPU/CUDA 弱检测约定
 
 - 多线程计算按物理核数设置 `--threads`（或 `JULIA_NUM_THREADS`），避免拉满超线程逻辑核；仅独占整机单任务时临时加 `JULIA_EXCLUSIVE=1`；多进程并行或高频小矩阵 BLAS 调用设 `OPENBLAS_NUM_THREADS=1` / `BLAS.set_num_threads(1)`。
-- **计算设备由项目入口选择**。工作站上，对当前设备和任务实测有收益的计算优先使用 GPU。仅在 CUDA 可加载且 `CUDA.functional()` 为真时启用。自动选择遇到不可用、未验证或收益不足的情况就用 CPU。保留用户的显式选择并记录实际设备。调用共享库时传入已确定的 `:gpu` 或 `:cpu`，库内省略设备和 `:auto` 均使用 CPU。
+- **工作站项目优先考虑 GPU**。当 CUDA 可加载且 `CUDA.functional()` 为真，结合本机已有经验、任务规模和所需精度，对预期有收益的任务优先使用 GPU。收益拿不准时做代表性的端到端对比。CUDA 不可用或预计 CPU 更合适时，自动模式使用 CPU。项目入口尊重显式选择、记录实际设备，并将 `:gpu` 或 `:cpu` 传给共享库。库内省略设备和 `:auto` 均使用 CPU。
 
 ## 论文出图与共享预编译镜像（`julia-img`）
 
